@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kratevo — Instructor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4ff;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-left { display: flex; flex-direction: column; }
+
+    .nav-greeting {
+      font-size: 11px;
+      color: rgba(255,255,255,0.6);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-username {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+
+    .nav-badge {
+      padding: 4px 12px;
+      background: rgba(255,107,0,0.3);
+      border-radius: 20px;
+      font-size: 12px;
+      color: #ffaa55;
+      font-weight: 700;
+    }
+
+    .btn-logout {
+      padding: 7px 14px;
+      border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      background: transparent;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover { background: rgba(255,255,255,0.1); }
+
+    /* ── Pages ── */
+    .page {
+      display: none;
+      padding: 20px 16px 90px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .page.active { display: block; }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1a1a6e;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 20px 0 10px;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── White cards ── */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      border: 1px solid #e8eeff;
+    }
+
+    /* ── Connect student section ── */
+    .connect-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .connect-row .form-group { flex: 1; }
+
+    /* ── Form elements ── */
+    .form-group { margin-bottom: 0; }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 11px 13px;
+      background: #f5f7ff;
+      border: 1.5px solid #e8eeff;
+      border-radius: 10px;
+      color: #1a1a2e;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: #2d2d9f;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(45,45,159,0.08);
+    }
+
+    /* Large monospace input for the 4-digit code */
+    .code-input {
+      font-size: 24px !important;
+      font-weight: 800 !important;
+      letter-spacing: 8px !important;
+      text-align: center;
+      font-family: monospace !important;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-row .form-group { flex: 1; margin-bottom: 0; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      padding: 12px 20px;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(255,107,0,0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(255,107,0,0.4);
+    }
+
+    .btn-primary-full {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(255,107,0,0.3);
+      margin-top: 4px;
+    }
+
+    .btn-primary-full:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255,107,0,0.4);
+    }
+
+    /* ── Student list cards ── */
+    .student-card {
+      background: #fff;
+      border: 1px solid #e8eeff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .student-card:hover {
+      border-color: #2d2d9f;
+      background: #f5f7ff;
+      transform: translateX(2px);
+    }
+
+    .student-left { display: flex; align-items: center; gap: 14px; }
+
+    .student-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .student-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .student-meta {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    .student-arrow { font-size: 18px; color: #ccc; }
+
+    .student-empty {
+      text-align: center;
+      padding: 32px;
+      color: #bbb;
+      font-size: 14px;
+    }
+
+    .student-empty .empty-icon {
+      font-size: 40px;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    /* ── Student detail view ── */
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: none;
+      color: #1a1a6e;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      margin-bottom: 16px;
+    }
+
+    .student-hero {
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .student-hero-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+      border: 3px solid rgba(255,255,255,0.3);
+    }
+
+    .student-hero-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .student-hero-meta {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      margin-top: 3px;
+    }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid #e8eeff;
+    }
+
+    .stat-icon { font-size: 18px; margin-bottom: 4px; }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #1a1a6e;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 2px;
+    }
+
+    /* ── Exercise rows ── */
+    .exercise-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f4ff;
+    }
+
+    .exercise-row:last-child { border-bottom: none; }
+
+    .ex-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .ex-detail {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    .pb-value {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ff6b00;
+      text-align: right;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    /* ── Goals 2-column grid ── */
+    /* Each goal card sits in a 2-column grid so two goals
+       appear side by side instead of one long vertical list.
+       On very small screens they collapse to 1 column. */
+    .goals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 420px) {
+      .goals-grid { grid-template-columns: 1fr; }
+    }
+
+    .goal-card {
+      background: #f5f7ff;
+      border: 1px solid #e8eeff;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .goal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .goal-exercise-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.3;
+    }
+
+    .goal-deadline-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      background: #e8eeff;
+      border-radius: 20px;
+      font-size: 10px;
+      color: #1a1a6e;
+      font-weight: 700;
+    }
+
+    .goal-delete {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 14px;
+      transition: color 0.2s;
+      flex-shrink: 0;
+      margin-left: 4px;
+      padding: 0;
+    }
+
+    .goal-delete:hover { color: #ff4444; }
+
+    .goal-numbers-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .goal-current-label,
+    .goal-target-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    .goal-target-label { text-align: right; }
+
+    .goal-current-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .goal-target-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ff6b00;
+      text-align: right;
+    }
+
+    .goal-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #e8eeff;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .goal-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      transition: width 0.6s ease;
+      min-width: 4px;
+    }
+
+    .goal-bar-fill.complete {
+      background: linear-gradient(135deg, #00aa66, #00dd88);
+    }
+
+    .goal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .goal-pct {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ff6b00;
+    }
+
+    .goal-remaining {
+      font-size: 11px;
+      color: #aaa;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .goal-achieved-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #00aa66;
+    }
+
+    .goal-empty {
+      grid-column: span 2;
+      text-align: center;
+      padding: 24px;
+      color: #bbb;
+      font-size: 14px;
+      background: #f5f7ff;
+      border-radius: 14px;
+      border: 1px solid #e8eeff;
+      line-height: 1.6;
+    }
+
+    /* ── Category pills ── */
+    .category-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1.5px solid #e8eeff;
+      background: #fff;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill.active {
+      background: #1a1a6e;
+      border-color: #1a1a6e;
+      color: #fff;
+    }
+
+    /* ── Plan preview items ── */
+    .plan-preview-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f5f7ff;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .plan-preview-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .plan-preview-detail {
+      font-size: 12px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    .plan-preview-target {
+      font-size: 11px;
+      color: #ff6b00;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .upcoming-delete-btn {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      margin-left: 8px;
+      flex-shrink: 0;
+      transition: color 0.2s;
+    }
+
+    .upcoming-delete-btn:hover { color: #ff4444; }
+
+    /* ── History ── */
+    .history-day { margin-bottom: 14px; }
+
+    .history-date {
+      font-size: 11px;
+      font-weight: 700;
+      color: #bbb;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    /* ── Note preview on student card ── */
+    .note-preview {
+      font-size: 12px;
+      color: #ff9500;
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    /* ── Remove student button ── */
+    .remove-student-btn {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .remove-student-btn:hover {
+      color: #ff4444;
+      background: #fff0f0;
+    }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e8eeff;
+      display: flex;
+      z-index: 100;
+      box-shadow: 0 -4px 20px rgba(26,26,110,0.08);
+    }
+
+    .tab-item {
+      flex: 1;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .tab-icon { font-size: 20px; display: block; }
+
+    .tab-label {
+      font-size: 10px;
+      color: #bbb;
+      font-weight: 600;
+      margin-top: 3px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .tab-item.active .tab-label { color: #ff6b00; }
+
+    /* ── Toast notification ── */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a6e;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════ -->
+<div class="navbar">
+  <div class="navbar-left">
+    <span class="nav-greeting">Instructor Dashboard</span>
+    <span class="nav-username" id="nav-username">—</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">📋 Instructor</span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     PAGE 1 — MY STUDENTS
+     Shows the connect form and the
+     full list of connected students.
+══════════════════════════════════════ -->
+<div class="page active" id="page-students">
+
+  <!-- Connect a new student via their 4-digit code -->
+  <div class="section-title">🔗 Connect a Student</div>
+  <div class="card">
+    <div style="font-size:13px;color:#888;margin-bottom:12px;line-height:1.5">
+      Ask your student for their 4-digit connect code
+      from their Profile tab and enter it below.
+    </div>
+    <div class="connect-row">
+      <div class="form-group">
+        <label>Student's Connect Code</label>
+        <input
+          type="text"
+          id="connect-code-input"
+          class="code-input"
+          placeholder="0000"
+          maxlength="4"
+        />
+      </div>
+      <button class="btn-primary" onclick="connectStudent()">Connect</button>
+    </div>
+  </div>
+
+  <!-- List of all connected students -->
+  <div class="section-title">👥 My Students</div>
+  <div id="student-list">
+    <div class="student-empty">
+      <span class="empty-icon">👥</span>
+      <p>No students connected yet.<br>
+         Enter a student's code above to get started.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 2 — STUDENT DETAIL
+     Full view of one student including
+     stats, PBs, goals, plan form,
+     notes and workout history.
+══════════════════════════════════════ -->
+<div class="page" id="page-student-detail">
+
+  <button class="back-btn" onclick="goBack()">← Back to Students</button>
+
+  <!-- Student hero banner -->
+  <div class="student-hero">
+    <div class="student-hero-avatar" id="detail-avatar">—</div>
+    <div>
+      <div class="student-hero-name" id="detail-name">—</div>
+      <div class="student-hero-meta" id="detail-meta">—</div>
+    </div>
+  </div>
+
+  <!-- Quick stats: workouts, PBs, total sets -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🏋️</div>
+      <div class="stat-value" id="detail-workouts">0</div>
+      <div class="stat-label">Workouts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-value" id="detail-pbs">0</div>
+      <div class="stat-label">Records</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value" id="detail-sets">0</div>
+      <div class="stat-label">Total Sets</div>
+    </div>
+  </div>
+
+  <!-- Student's personal bests -->
+  <div class="section-title">🏆 Personal Bests</div>
+  <div class="card" id="detail-pb-card">
+    <div style="color:#bbb;font-size:14px;text-align:center;padding:16px">
+      No personal bests yet.
+    </div>
+  </div>
+
+  <!-- ── Goals section ──
+       Instructor can add goals for this student.
+       Goals use the same format as student-set goals
+       so the student sees them in their own Goals section.
+       Displayed in a 2-column grid for compactness. -->
+  <div class="section-title">🎯 Student Goals</div>
+  <div class="card">
+    <div style="font-size:13px;color:#888;margin-bottom:14px;line-height:1.6">
+      Set a target weight goal for your student.
+      They will see the progress bar update automatically
+      as they log new personal bests.
+    </div>
+
+    <!-- Exercise picker grouped by category -->
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Exercise</label>
+      <select id="instr-goal-exercise"></select>
+    </div>
+
+    <!-- Target weight and unit on same row -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target weight</label>
+        <input type="number" id="instr-goal-weight"
+               placeholder="100" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <select id="instr-goal-unit">
+          <option value="kg">kg</option>
+          <option value="lbs">lbs</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Target month and year on same row — no specific day -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target month</label>
+        <select id="instr-goal-month">
+          <option value="01">January</option>
+          <option value="02">February</option>
+          <option value="03">March</option>
+          <option value="04">April</option>
+          <option value="05">May</option>
+          <option value="06">June</option>
+          <option value="07">July</option>
+          <option value="08">August</option>
+          <option value="09">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Target year</label>
+        <select id="instr-goal-year"></select>
+      </div>
+    </div>
+
+    <button class="btn-primary-full" onclick="addInstructorGoal()">
+      + Set Goal for Student
+    </button>
+  </div>
+
+  <!-- Goals display in 2-column grid -->
+  <div class="goals-grid" id="instr-goals-grid"></div>
+
+  <!-- Plan a workout for this student on any date -->
+  <div class="section-title">📅 Plan a Workout</div>
+  <div class="card">
+
+    <!-- Date picker defaults to today, minimum today -->
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Workout Date</label>
+      <input type="date" id="instr-plan-date" />
+    </div>
+
+    <!-- Category pills filter the exercise dropdown -->
+    <div class="category-pills" id="instr-category-pills"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Exercise</label>
+        <select id="instr-exercise"></select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Sets</label>
+        <input type="number" id="instr-sets" placeholder="3" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Reps</label>
+        <input type="number" id="instr-reps" placeholder="10" min="1" />
+      </div>
+    </div>
+
+    <!-- Target weight and hit-by date for this specific exercise -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target weight (kg)</label>
+        <input type="number" id="instr-weight" placeholder="60" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Hit target by</label>
+        <input type="date" id="instr-target-date" />
+      </div>
+    </div>
+
+    <button class="btn-primary-full" onclick="addInstructorPlan()">
+      + Add to Student's Plan
+    </button>
+
+    <!-- Shows exercises already added for the selected date -->
+    <div id="instr-plan-preview" style="margin-top:12px"></div>
+  </div>
+
+  <!-- Note to student for today -->
+  <div class="section-title">📝 Add a Note</div>
+  <div class="card">
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Note for today</label>
+      <textarea id="instr-note"
+        placeholder="e.g. Focus on form today. Take it easy on legs...">
+      </textarea>
+    </div>
+    <button class="btn-primary-full" onclick="saveNote()">
+      💾 Save Note
+    </button>
+  </div>
+
+  <!-- Full workout history for this student -->
+  <div class="section-title">📊 Workout History</div>
+  <div class="card" id="detail-history-card">
+    <div style="color:#bbb;font-size:14px;text-align:center;padding:16px">
+      No workouts logged yet.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 3 — PROFILE
+     Shows instructor name and total
+     number of students connected.
+══════════════════════════════════════ -->
+<div class="page" id="page-profile">
+  <div style="background:linear-gradient(135deg,#1a1a6e,#2d2d9f);
+              border-radius:20px;padding:24px 20px;text-align:center;
+              margin-bottom:16px">
+    <div style="width:72px;height:72px;border-radius:50%;
+                background:linear-gradient(135deg,#ff6b00,#ff9500);
+                display:flex;align-items:center;justify-content:center;
+                font-size:28px;font-weight:800;color:#fff;
+                margin:0 auto 12px;border:3px solid rgba(255,255,255,0.3)"
+         id="profile-avatar">—</div>
+    <div style="font-size:20px;font-weight:800;color:#fff"
+         id="profile-name">—</div>
+    <div style="display:inline-block;margin-top:6px;padding:4px 12px;
+                background:rgba(255,107,0,0.25);border-radius:20px;
+                font-size:12px;color:#ffaa55;font-weight:600">
+      📋 Instructor
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <div style="font-size:13px;color:#888;margin-bottom:4px">
+      Students Connected
+    </div>
+    <div style="font-size:36px;font-weight:800;color:#1a1a6e"
+         id="profile-student-count">0</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     BOTTOM TAB BAR
+══════════════════════════════════════ -->
+<div class="tab-bar">
+  <button class="tab-item active" onclick="showPage('students', this)">
+    <span class="tab-icon">👥</span>
+    <span class="tab-label">Students</span>
+  </button>
+  <button class="tab-item" onclick="showPage('profile', this)">
+    <span class="tab-icon">👤</span>
+    <span class="tab-label">Profile</span>
+  </button>
+</div>
+
+<!-- Load shared exercise library -->
+<script src="exercises.js"></script>
+
+<script>
+  // ── App state ─────────────────────────────────────────────
+  let currentInstructor = null;  // logged-in instructor username
+  let currentStudent    = null;  // student currently being viewed
+  let instrCategory     = 'legs'; // selected category in plan form
+  const today           = new Date().toISOString().split('T')[0];
+
+  // ── Init ──────────────────────────────────────────────────
+  // Runs on page load. Verifies instructor is logged in,
+  // then populates all UI elements and renders student list.
+  window.onload = function () {
+    const username = localStorage.getItem('kratevo-current-user');
+    if (!username) {
+      window.location.href = 'index.html';
+      return;
+    }
+
+    const users = JSON.parse(localStorage.getItem('kratevo-users') || '{}');
+    if (!users[username] || users[username].role !== 'instructor') {
+      // Not an instructor — send back to login
+      window.location.href = 'index.html';
+      return;
+    }
+
+    currentInstructor = username;
+
+    // Populate navbar and profile page
+    document.getElementById('nav-username').textContent   = username;
+    document.getElementById('profile-name').textContent   = username;
+    document.getElementById('profile-avatar').textContent =
+      username.charAt(0).toUpperCase();
+
+    // Set plan date picker: minimum today, default today
+    document.getElementById('instr-plan-date').min   = today;
+    document.getElementById('instr-plan-date').value = today;
+    document.getElementById('instr-target-date').min = today;
+
+    // Refresh plan preview when date picker changes
+    document.getElementById('instr-plan-date')
+      .addEventListener('change', renderInstrPlanPreview);
+
+    // Build category pills for the workout plan form
+    buildCategoryPills();
+
+    // Fill exercise dropdown with legs by default
+    populateExerciseSelect('legs');
+
+    // Populate the goal exercise dropdown with all exercises
+    // grouped by category using <optgroup>
+    populateGoalExerciseSelect();
+
+    // Populate goal year dropdown: current year + 5 years
+    const yearSelect  = document.getElementById('instr-goal-year');
+    const currentYear = new Date().getFullYear();
+    for (let y = currentYear; y <= currentYear + 5; y++) {
+      const opt       = document.createElement('option');
+      opt.value       = y;
+      opt.textContent = y;
+      yearSelect.appendChild(opt);
+    }
+
+    // Default goal month to next month
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    document.getElementById('instr-goal-month').value =
+      String(nextMonth.getMonth() + 1).padStart(2, '0');
+
+    // Render the student list
+    renderStudentList();
+  };
+
+  // ── Page switching ────────────────────────────────────────
+  // Hides all pages and shows only the requested one.
+  // btn can be null (e.g. when navigating to student detail
+  // programmatically without a tab click).
+  function showPage(name, btn) {
+    document.querySelectorAll('.page')
+      .forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-item')
+      .forEach(t => t.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  // ── Connect student by 4-digit code ──────────────────────
+  // Searches all users for one whose connectCode matches.
+  // Adds them to this instructor's student list in localStorage.
+  // Key: kratevo-instructor-students-{instructorName}
+  function connectStudent() {
+    const code = document.getElementById('connect-code-input').value.trim();
+
+    if (code.length !== 4 || isNaN(code)) {
+      showToast('Please enter a valid 4-digit code');
+      return;
+    }
+
+    const users = JSON.parse(localStorage.getItem('kratevo-users') || '{}');
+
+    // Find a student whose connectCode matches what was typed
+    const studentEntry = Object.entries(users).find(
+      ([, u]) => u.role === 'student' && u.connectCode === code
+    );
+
+    if (!studentEntry) {
+      showToast('❌ No student found with that code');
+      return;
+    }
+
+    const studentName = studentEntry[0];
+
+    const key      = `kratevo-instructor-students-${currentInstructor}`;
+    const students = JSON.parse(localStorage.getItem(key) || '[]');
+
+    if (students.includes(studentName)) {
+      showToast('Student already connected!');
+      return;
+    }
+
+    students.push(studentName);
+    localStorage.setItem(key, JSON.stringify(students));
+    document.getElementById('connect-code-input').value = '';
+    renderStudentList();
+    showToast(`✅ Connected to ${studentName}!`);
+  }
+
+  // ── Render student list ───────────────────────────────────
+  // Reads the instructor's student list from localStorage,
+  // then renders one card per student showing their name,
+  // body stats, workout count, and any note sent today.
+  function renderStudentList() {
+    const key      = `kratevo-instructor-students-${currentInstructor}`;
+    const students = JSON.parse(localStorage.getItem(key) || '[]');
+    const list     = document.getElementById('student-list');
+    const users    = JSON.parse(localStorage.getItem('kratevo-users') || '{}');
+
+    // Update profile page student count
+    document.getElementById('profile-student-count').textContent =
+      students.length;
+
+    if (!students.length) {
+      list.innerHTML = `
+        <div class="student-empty">
+          <span class="empty-icon">👥</span>
+          <p>No students connected yet.<br>
+             Enter a student's code above to get started.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = '';
+    students.forEach(name => {
+      const user      = users[name] || {};
+      const allKeys   = Object.keys(localStorage)
+        .filter(k => k.startsWith(`kratevo-log-${name}-`));
+      const todayNote = localStorage.getItem(
+        `kratevo-instructor-note-${name}-${today}`
+      );
+
+      const card      = document.createElement('div');
+      card.className  = 'student-card';
+      card.onclick    = () => openStudent(name);
+      card.innerHTML  = `
+        <div class="student-left">
+          <div class="student-avatar">
+            ${name.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div class="student-name">${name}</div>
+            <div class="student-meta">
+              Age ${user.age || '—'} ·
+              ${user.height || '—'} cm ·
+              ${user.weight || '—'} kg
+            </div>
+            <div class="student-meta">
+              ${allKeys.length} workout${allKeys.length !== 1 ? 's' : ''} logged
+            </div>
+            ${todayNote
+              ? `<div class="note-preview">📝 Note sent today</div>`
+              : ''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="remove-student-btn"
+                  onclick="event.stopPropagation();
+                           removeStudent('${name}')">Remove</button>
+          <span class="student-arrow">›</span>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // ── Remove a student ──────────────────────────────────────
+  // Removes the student from this instructor's connected list.
+  // Does NOT delete the student's account or data.
+  function removeStudent(name) {
+    const key      = `kratevo-instructor-students-${currentInstructor}`;
+    const students = JSON.parse(localStorage.getItem(key) || '[]');
+    const updated  = students.filter(s => s !== name);
+    localStorage.setItem(key, JSON.stringify(updated));
+    renderStudentList();
+    showToast(`${name} removed`);
+  }
+
+  // ── Open student detail view ──────────────────────────────
+  // Loads all data for a specific student and populates
+  // the detail page before switching to it.
+  function openStudent(name) {
+    currentStudent = name;
+    const users    = JSON.parse(localStorage.getItem('kratevo-users') || '{}');
+    const user     = users[name] || {};
+    const bests    = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${name}`) || '{}'
+    );
+    const allKeys  = Object.keys(localStorage)
+      .filter(k => k.startsWith(`kratevo-log-${name}-`));
+    const totalSets = allKeys.reduce((sum, k) =>
+      sum + JSON.parse(localStorage.getItem(k) || '[]').length, 0
+    );
+
+    // Populate hero banner
+    document.getElementById('detail-avatar').textContent =
+      name.charAt(0).toUpperCase();
+    document.getElementById('detail-name').textContent = name;
+    document.getElementById('detail-meta').textContent =
+      `Age ${user.age || '—'} · ${user.height || '—'} cm · ${user.weight || '—'} kg`;
+
+    // Populate stats row
+    document.getElementById('detail-workouts').textContent = allKeys.length;
+    document.getElementById('detail-pbs').textContent      =
+      Object.keys(bests).length;
+    document.getElementById('detail-sets').textContent     = totalSets;
+
+    // Render sub-sections
+    renderStudentPBs(bests);
+    renderInstructorGoals(name);
+
+    // Reset plan form fields
+    document.getElementById('instr-plan-date').value      = today;
+    document.getElementById('instr-sets').value           = '';
+    document.getElementById('instr-reps').value           = '';
+    document.getElementById('instr-weight').value         = '';
+    document.getElementById('instr-target-date').value    = '';
+
+    // Pre-fill note field with any note already saved for today
+    document.getElementById('instr-note').value =
+      localStorage.getItem(
+        `kratevo-instructor-note-${name}-${today}`
+      ) || '';
+
+    renderInstrPlanPreview();
+    renderStudentHistory(name, allKeys);
+
+    // Switch to the detail page without highlighting a tab
+    showPage('student-detail', null);
+  }
+
+  // ── Go back to student list ───────────────────────────────
+  function goBack() {
+    currentStudent = null;
+    renderStudentList();
+    // Re-highlight the Students tab
+    showPage('students', document.querySelectorAll('.tab-item')[0]);
+  }
+
+  // ── Render student personal bests ────────────────────────
+  // Shows all-time best weights per exercise for this student.
+  function renderStudentPBs(bests) {
+    const card    = document.getElementById('detail-pb-card');
+    const entries = Object.entries(bests);
+
+    if (!entries.length) {
+      card.innerHTML = `
+        <div style="color:#bbb;font-size:14px;
+                    text-align:center;padding:16px">
+          No personal bests yet.
+        </div>`;
+      return;
+    }
+
+    card.innerHTML = '';
+    entries.forEach(([exercise, data]) => {
+      const row      = document.createElement('div');
+      row.className  = 'exercise-row';
+      row.innerHTML  = `
+        <div>
+          <div class="ex-name">${exercise}</div>
+          <div class="ex-detail">${data.date}</div>
+        </div>
+        <div class="pb-value">${data.weight} kg</div>
+      `;
+      card.appendChild(row);
+    });
+  }
+
+  // ── Populate goal exercise dropdown ──────────────────────
+  // Groups all exercises by category using <optgroup> tags
+  // so the instructor can find any exercise easily
+  // without needing to know which category it's in.
+  function populateGoalExerciseSelect() {
+    const select     = document.getElementById('instr-goal-exercise');
+    select.innerHTML = '';
+
+    Object.entries(EXERCISES).forEach(([cat, exercises]) => {
+      const group   = document.createElement('optgroup');
+      group.label   = CATEGORY_ICONS[cat].label;
+
+      exercises.forEach(ex => {
+        const opt       = document.createElement('option');
+        opt.value       = ex;
+        opt.textContent = ex;
+        group.appendChild(opt);
+      });
+
+      select.appendChild(group);
+    });
+  }
+
+  // ── Add a goal for a student ──────────────────────────────
+  // Saves the goal to the STUDENT's goal key in localStorage
+  // (kratevo-goals-{studentName}) so it appears on the
+  // student's own Home tab with the progress bar.
+  // If a goal for the same exercise already exists,
+  // it updates rather than creating a duplicate.
+  function addInstructorGoal() {
+    if (!currentStudent) return;
+
+    const exercise = document.getElementById('instr-goal-exercise').value;
+    const weight   = document.getElementById('instr-goal-weight').value.trim();
+    const unit     = document.getElementById('instr-goal-unit').value;
+    const month    = document.getElementById('instr-goal-month').value;
+    const year     = document.getElementById('instr-goal-year').value;
+
+    if (!exercise || !weight || !month || !year) {
+      showToast('Please fill in all goal fields');
+      return;
+    }
+
+    if (parseFloat(weight) <= 0) {
+      showToast('Please enter a valid target weight');
+      return;
+    }
+
+    // Save to the STUDENT's goal key — not the instructor's
+    const key   = `kratevo-goals-${currentStudent}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+
+    const newGoal = {
+      exercise,
+      targetWeight: parseFloat(weight),
+      unit,
+      month,
+      year,
+      addedDate:  today,
+      addedBy:    currentInstructor,  // track who set it
+    };
+
+    // Update if goal for this exercise already exists
+    const existingIndex = goals.findIndex(g => g.exercise === exercise);
+    if (existingIndex >= 0) {
+      goals[existingIndex] = newGoal;
+      showToast(`🎯 Goal updated for ${currentStudent}!`);
+    } else {
+      goals.push(newGoal);
+      showToast(`🎯 Goal set for ${currentStudent}!`);
+    }
+
+    localStorage.setItem(key, JSON.stringify(goals));
+
+    // Clear weight input, keep exercise/month/year for quick re-entry
+    document.getElementById('instr-goal-weight').value = '';
+
+    renderInstructorGoals(currentStudent);
+  }
+
+  // ── Render goals in 2-column grid ────────────────────────
+  // Reads goals from the student's goal key and renders
+  // them in a 2-column grid. Uses the student's PBs to
+  // calculate progress, converting units where needed.
+  // PBs are always stored in kg internally.
+  function renderInstructorGoals(studentName) {
+    const key   = `kratevo-goals-${studentName}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+    const bests = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${studentName}`) || '{}'
+    );
+    const grid  = document.getElementById('instr-goals-grid');
+    grid.innerHTML = '';
+
+    if (!goals.length) {
+      grid.innerHTML = `
+        <div class="goal-empty">
+          No goals set yet.<br>Add the first goal above!
+        </div>`;
+      return;
+    }
+
+    const monthNames = [
+      'Jan','Feb','Mar','Apr','May','Jun',
+      'Jul','Aug','Sep','Oct','Nov','Dec'
+    ];
+
+    goals.forEach((goal, i) => {
+      const pb = bests[goal.exercise];
+
+      // Convert stored kg PB into goal's unit
+      let currentVal = 0;
+      if (pb) {
+        currentVal = goal.unit === 'lbs'
+          ? parseFloat((pb.weight * 2.20462).toFixed(1))  // kg → lbs
+          : parseFloat(parseFloat(pb.weight).toFixed(1)); // stays kg
+      }
+
+      const target     = goal.targetWeight;
+      const pct        = Math.min(
+        Math.round((currentVal / target) * 100), 100
+      );
+      const remaining  = Math.max((target - currentVal).toFixed(1), 0);
+      const isComplete = currentVal >= target;
+      const monthLabel = monthNames[parseInt(goal.month) - 1];
+
+      // Check if deadline has passed without completion
+      const now          = new Date();
+      const goalDeadline = new Date(
+        parseInt(goal.year), parseInt(goal.month) - 1
+      );
+      const isPastDue    = goalDeadline < now && !isComplete;
+
+      // Show who set the goal — instructor or student
+      const setByLabel = goal.addedBy
+        ? `Set by ${goal.addedBy}`
+        : 'Set by student';
+
+      const card      = document.createElement('div');
+      card.className  = 'goal-card';
+      card.innerHTML  = `
+        <div class="goal-header">
+          <div>
+            <div class="goal-exercise-name">${goal.exercise}</div>
+            <div class="goal-deadline-badge">
+              📆 ${monthLabel} ${goal.year}
+              ${isPastDue ? ' ⚠️' : ''}
+            </div>
+          </div>
+          <button class="goal-delete"
+                  onclick="deleteInstructorGoal(${i},'${studentName}')"
+                  title="Remove goal">✕</button>
+        </div>
+
+        <div class="goal-numbers-row">
+          <div>
+            <div class="goal-current-label">Current PB</div>
+            <div class="goal-current-value">
+              ${currentVal > 0
+                ? currentVal + ' ' + goal.unit
+                : 'No record'}
+            </div>
+          </div>
+          <div>
+            <div class="goal-target-label">Target</div>
+            <div class="goal-target-value">
+              ${target} ${goal.unit}
+            </div>
+          </div>
+        </div>
+
+        <div class="goal-bar-bg">
+          <div class="goal-bar-fill ${isComplete ? 'complete' : ''}"
+               style="width:${pct}%"></div>
+        </div>
+
+        <div class="goal-footer">
+          ${isComplete
+            ? `<span class="goal-achieved-badge">✅ Achieved!</span>
+               <span class="goal-remaining">Well done 🎉</span>`
+            : `<span class="goal-pct">${pct}%</span>
+               <span class="goal-remaining">
+                 ${currentVal > 0
+                   ? remaining + ' ' + goal.unit + ' to go'
+                   : 'No PB yet'}
+               </span>`}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // ── Delete a student goal ─────────────────────────────────
+  // Removes one goal from the student's goal list.
+  function deleteInstructorGoal(index, studentName) {
+    const key   = `kratevo-goals-${studentName}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+    goals.splice(index, 1);
+    localStorage.setItem(key, JSON.stringify(goals));
+    renderInstructorGoals(studentName);
+    showToast('Goal removed');
+  }
+
+  // ── Build category pills ──────────────────────────────────
+  // Creates a pill button for each exercise category.
+  // Clicking a pill updates instrCategory and
+  // repopulates the exercise dropdown.
+  function buildCategoryPills() {
+    const container = document.getElementById('instr-category-pills');
+    container.innerHTML = '';
+
+    Object.entries(CATEGORY_ICONS).forEach(([key, cat]) => {
+      const pill     = document.createElement('button');
+      pill.className = 'pill' + (key === 'legs' ? ' active' : '');
+      pill.innerHTML = cat.svg + ' ' + cat.label;
+
+      pill.onclick = () => {
+        container.querySelectorAll('.pill')
+          .forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        instrCategory = key;
+        populateExerciseSelect(key);
+      };
+
+      container.appendChild(pill);
+    });
+  }
+
+  // ── Populate exercise dropdown ────────────────────────────
+  function populateExerciseSelect(category) {
+    const select     = document.getElementById('instr-exercise');
+    select.innerHTML = '';
+
+    EXERCISES[category].forEach(ex => {
+      const opt       = document.createElement('option');
+      opt.value       = ex;
+      opt.textContent = ex;
+      select.appendChild(opt);
+    });
+  }
+
+  // ── Add an exercise to the student's plan ─────────────────
+  // Saves to kratevo-instructor-plan-{studentName}-{date}.
+  // This key is read by the student's dashboard.html
+  // which gives instructor plans priority over self plans.
+  function addInstructorPlan() {
+    if (!currentStudent) return;
+
+    const planDate   = document.getElementById('instr-plan-date').value;
+    const exercise   = document.getElementById('instr-exercise').value;
+    const sets       = document.getElementById('instr-sets').value.trim();
+    const reps       = document.getElementById('instr-reps').value.trim();
+    const weight     = document.getElementById('instr-weight').value.trim();
+    const targetDate = document.getElementById('instr-target-date').value;
+
+    if (!planDate || !exercise || !sets || !reps) {
+      showToast('Please fill in date, exercise, sets and reps');
+      return;
+    }
+
+    const key      =
+      `kratevo-instructor-plan-${currentStudent}-${planDate}`;
+    const existing = JSON.parse(localStorage.getItem(key) || '[]');
+
+    existing.push({
+      exercise,
+      sets,
+      reps,
+      category:     instrCategory,
+      targetWeight: weight      || '—',
+      targetDate:   targetDate  || '—',
+      addedBy:      currentInstructor,
+    });
+
+    localStorage.setItem(key, JSON.stringify(existing));
+
+    // Clear form fields after adding
+    document.getElementById('instr-sets').value        = '';
+    document.getElementById('instr-reps').value        = '';
+    document.getElementById('instr-weight').value      = '';
+    document.getElementById('instr-target-date').value = '';
+
+    renderInstrPlanPreview();
+    showToast(
+      `📅 Added to ${currentStudent}'s plan for ${planDate}`
+    );
+  }
+
+  // ── Render instructor plan preview ────────────────────────
+  // Shows exercises already added for the selected date
+  // so the instructor can see what's there before adding more.
+  function renderInstrPlanPreview() {
+    if (!currentStudent) return;
+
+    const planDate = document.getElementById('instr-plan-date').value;
+    const key      =
+      `kratevo-instructor-plan-${currentStudent}-${planDate}`;
+    const items    = JSON.parse(localStorage.getItem(key) || '[]');
+    const preview  = document.getElementById('instr-plan-preview');
+    preview.innerHTML = '';
+
+    if (!items.length) return;
+
+    const header        = document.createElement('div');
+    header.style.cssText =
+      'font-size:11px;font-weight:700;color:#1a1a6e;' +
+      'text-transform:uppercase;letter-spacing:0.6px;' +
+      'margin-bottom:8px';
+    header.textContent  =
+      `Plan for ${currentStudent} on ${planDate}`;
+    preview.appendChild(header);
+
+    items.forEach((item, i) => {
+      const div      = document.createElement('div');
+      div.className  = 'plan-preview-item';
+      div.innerHTML  = `
+        <div>
+          <div class="plan-preview-name">${item.exercise}</div>
+          <div class="plan-preview-detail">
+            ${item.sets} sets × ${item.reps} reps
+          </div>
+          ${item.targetWeight !== '—' ? `
+            <div class="plan-preview-target">
+              🎯 ${item.targetWeight} kg
+              ${item.targetDate !== '—'
+                ? `· by ${item.targetDate}` : ''}
+            </div>` : ''}
+        </div>
+        <button class="upcoming-delete-btn"
+                onclick="removeInstrPlanItem('${planDate}', ${i})">
+          ✕
+        </button>
+      `;
+      preview.appendChild(div);
+    });
+  }
+
+  // ── Remove one exercise from instructor plan ──────────────
+  // If removing the last exercise, deletes the entire key
+  // to keep localStorage tidy.
+  function removeInstrPlanItem(date, index) {
+    const key   =
+      `kratevo-instructor-plan-${currentStudent}-${date}`;
+    const items = JSON.parse(localStorage.getItem(key) || '[]');
+    items.splice(index, 1);
+
+    if (items.length) {
+      localStorage.setItem(key, JSON.stringify(items));
+    } else {
+      localStorage.removeItem(key);
+    }
+
+    renderInstrPlanPreview();
+    showToast('Removed');
+  }
+
+  // ── Save note for student ─────────────────────────────────
+  // Saves today's note under kratevo-instructor-note-
+  // {studentName}-{today}. The student's dashboard reads
+  // this key and shows it in the orange note banner.
+  // Saving an empty note clears it.
+  function saveNote() {
+    if (!currentStudent) return;
+
+    const note = document.getElementById('instr-note').value.trim();
+    const key  =
+      `kratevo-instructor-note-${currentStudent}-${today}`;
+
+    if (note) {
+      localStorage.setItem(key, note);
+      showToast(`📝 Note saved for ${currentStudent}`);
+    } else {
+      localStorage.removeItem(key);
+      showToast('Note cleared');
+    }
+  }
+
+  // ── Render student workout history ────────────────────────
+  // Shows all past workout days for this student,
+  // sorted newest first.
+  function renderStudentHistory(name, allKeys) {
+    const card = document.getElementById('detail-history-card');
+    const keys = [...allKeys].sort().reverse();
+
+    if (!keys.length) {
+      card.innerHTML = `
+        <div style="color:#bbb;font-size:14px;
+                    text-align:center;padding:16px">
+          No workouts logged yet.
+        </div>`;
+      return;
+    }
+
+    card.innerHTML = '';
+    keys.forEach(key => {
+      const date    = key.replace(`kratevo-log-${name}-`, '');
+      const entries = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!entries.length) return;
+
+      const day      = document.createElement('div');
+      day.className  = 'history-day';
+      day.innerHTML  = `<div class="history-date">${date}</div>`;
+
+      entries.forEach(e => {
+        const row      = document.createElement('div');
+        row.className  = 'exercise-row';
+        row.innerHTML  = `
+          <div>
+            <div class="ex-name">${e.exercise}</div>
+            <div class="ex-detail">
+              ${e.sets} sets × ${e.reps} reps @ ${e.weight} kg
+            </div>
+          </div>
+        `;
+        day.appendChild(row);
+      });
+
+      card.appendChild(day);
+    });
+  }
+
+  // ── Toast notification ────────────────────────────────────
+  // Shows a small popup message at the bottom for 2.5 seconds.
+  function showToast(msg) {
+    const toast       = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  // ── Logout ────────────────────────────────────────────────
+  function logout() {
+    localStorage.removeItem('kratevo-current-user');
+    window.location.href = 'index.html';
+  }
+</script>
+
+</body>
+</html>

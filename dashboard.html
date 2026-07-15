@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kratevo — Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f4ff;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* ── Navbar ──────────────────────────────────────────────
+       Sticky top bar using deep navy gradient.
+       Stays visible while the user scrolls the page content.
+       z-index: 100 keeps it above all other elements. */
+    .navbar {
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-left { display: flex; flex-direction: column; }
+
+    .nav-greeting {
+      font-size: 11px;
+      color: rgba(255,255,255,0.6);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-username {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+
+    .nav-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .btn-logout {
+      padding: 7px 14px;
+      border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 20px;
+      background: transparent;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover { background: rgba(255,255,255,0.1); }
+
+    /* ── Alert banner ────────────────────────────────────────
+       Orange banner shown when the instructor adds a new plan.
+       Hidden by default (display:none). Gets display:flex
+       when the .show class is added by JavaScript.
+       Only shows once per day using a "seen" flag in localStorage. */
+    .alert-banner {
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      color: #fff;
+      padding: 12px 20px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .alert-banner.show { display: flex; }
+
+    .alert-dot {
+      width: 8px;
+      height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      animation: blink 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    /* ── Page containers ─────────────────────────────────────
+       Each tab corresponds to one .page div.
+       Only the .active page is visible. All others are hidden.
+       padding-bottom: 90px prevents the tab bar from
+       covering the bottom of the page content. */
+    .page {
+      display: none;
+      padding: 20px 16px 90px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .page.active { display: block; }
+
+    /* ── Section titles ──────────────────────────────────────
+       Small uppercase labels separating content areas.
+       The first title on each page has no top margin
+       so it sits flush at the very top of the content area. */
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1a1a6e;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin: 20px 0 10px;
+    }
+
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── Hero card ───────────────────────────────────────────
+       The main card on the Home tab showing today's planned
+       workout. Dark navy gradient with white text.
+       Shows each exercise with its target, PB and done status. */
+    .hero-card {
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      border-radius: 20px;
+      padding: 20px;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    .hero-label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .hero-sub {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 14px;
+    }
+
+    .hero-empty {
+      font-size: 14px;
+      color: rgba(255,255,255,0.6);
+      padding: 8px 0;
+      line-height: 1.6;
+    }
+
+    /* ── Workout exercise rows inside hero ───────────────────
+       Each exercise in today's plan gets its own row.
+       Shows: exercise name + done/pending badge on top,
+       then sets/reps detail, target weight, and personal best.
+       Border separates rows but last row has none. */
+    .workout-exercise-row {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .workout-exercise-row:last-child { border-bottom: none; }
+
+    .workout-ex-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .workout-ex-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Green badge shown when exercise is logged today */
+    .done-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #00dd88;
+    }
+
+    /* Muted badge shown when exercise is not yet logged */
+    .pending-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.35);
+    }
+
+    .workout-ex-detail {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      margin-top: 2px;
+    }
+
+    /* Orange text for the target weight line */
+    .workout-ex-target {
+      font-size: 12px;
+      color: #ffaa55;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* Blue text for the personal best line */
+    .workout-ex-pb {
+      font-size: 12px;
+      color: #88ddff;
+      margin-top: 2px;
+    }
+
+    /* ── Stats row ───────────────────────────────────────────
+       3-column grid of summary numbers at the top of Home.
+       Shows total workout days, total PBs, and today's sets.
+       All three update live after each set is logged. */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid #e8eeff;
+    }
+
+    .stat-icon { font-size: 18px; margin-bottom: 4px; }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #1a1a6e;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 2px;
+    }
+
+    /* ── Personal bests grid ─────────────────────────────────
+       2-column grid showing the highest weight ever logged
+       per exercise. Automatically updates after each set.
+       The empty state spans both columns via grid-column. */
+    .pb-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pb-card {
+      background: #fff;
+      border: 1px solid #e8eeff;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .pb-exercise {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+    }
+
+    .pb-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ff6b00;
+    }
+
+    .pb-unit {
+      font-size: 11px;
+      color: #bbb;
+      font-weight: 600;
+    }
+
+    .pb-date {
+      font-size: 11px;
+      color: #ccc;
+      margin-top: 2px;
+    }
+
+    .pb-empty {
+      grid-column: span 2;
+      text-align: center;
+      padding: 24px;
+      color: #bbb;
+      font-size: 14px;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #e8eeff;
+    }
+
+    /* ── Goals 2-column grid ─────────────────────────────────
+       .goals-grid is the outer wrapper that splits goal cards
+       into two equal columns side by side.
+       Each .goal-card fills one cell of that grid.
+       On very narrow screens (< 420px) the media query
+       collapses it to a single column so cards stay readable.
+       .goal-empty uses grid-column: span 2 to stretch
+       across both columns when there are no goals yet. */
+    .goals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 420px) {
+      .goals-grid { grid-template-columns: 1fr; }
+    }
+
+    .goal-card {
+      background: #fff;
+      border: 1px solid #e8eeff;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .goal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .goal-exercise-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.3;
+    }
+
+    .goal-deadline-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      background: #f0f4ff;
+      border-radius: 20px;
+      font-size: 10px;
+      color: #1a1a6e;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .goal-delete {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 14px;
+      transition: color 0.2s;
+      flex-shrink: 0;
+      margin-left: 4px;
+      padding: 0;
+    }
+
+    .goal-delete:hover { color: #ff4444; }
+
+    .goal-numbers-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .goal-current-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    .goal-current-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    .goal-target-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .goal-target-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ff6b00;
+      text-align: right;
+    }
+
+    .goal-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #f0f4ff;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    /* Orange gradient fill that animates width on render.
+       Switches to green gradient when goal is complete. */
+    .goal-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      transition: width 0.6s ease;
+      min-width: 4px;
+    }
+
+    .goal-bar-fill.complete {
+      background: linear-gradient(135deg, #00aa66, #00dd88);
+    }
+
+    .goal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .goal-pct {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ff6b00;
+    }
+
+    .goal-remaining {
+      font-size: 11px;
+      color: #aaa;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .goal-achieved-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #00aa66;
+    }
+
+    .goal-empty {
+      grid-column: span 2;
+      text-align: center;
+      padding: 24px;
+      color: #bbb;
+      font-size: 14px;
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e8eeff;
+      line-height: 1.6;
+    }
+
+    /* ── White cards ─────────────────────────────────────────
+       General purpose white card container used throughout.
+       Consistent rounded corners, padding and light border. */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      border: 1px solid #e8eeff;
+    }
+
+    /* ── Instructor note ─────────────────────────────────────
+       Warm orange-tinted card showing instructor's note.
+       Hidden by default, shown by adding .show class
+       when a note key exists in localStorage for today. */
+    .instructor-note {
+      background: #fff8f0;
+      border: 1.5px solid #ffd0a0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .instructor-note.show { display: block; }
+
+    .note-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #ff6b00;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .note-text {
+      font-size: 14px;
+      color: #664400;
+      line-height: 1.5;
+    }
+
+    /* ── Category pills ──────────────────────────────────────
+       Horizontal row of filter buttons for exercise categories.
+       Clicking one updates the exercise dropdown below it.
+       The active pill uses the navy background for clear selection.
+       Each section (log, plan, explore) manages its own pills
+       independently so they don't interfere with each other. */
+    .category-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1.5px solid #e8eeff;
+      background: #fff;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill svg { transition: color 0.2s; }
+    .pill.active { background: #1a1a6e; border-color: #1a1a6e; color: #fff; }
+    .pill.active svg { color: #fff; }
+
+    /* ── Form elements ───────────────────────────────────────
+       All inputs and selects share this consistent styling.
+       Light blue-grey resting background that turns white
+       on focus, with a blue glow ring to show active state.
+       font-family must be set explicitly on inputs in Safari
+       otherwise it falls back to the system default font. */
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-group { flex: 1; }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .form-group select,
+    .form-group input {
+      width: 100%;
+      padding: 11px 13px;
+      background: #f5f7ff;
+      border: 1.5px solid #e8eeff;
+      border-radius: 10px;
+      color: #1a1a2e;
+      font-size: 14px;
+      outline: none;
+      transition: all 0.2s;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus {
+      border-color: #2d2d9f;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(45,45,159,0.08);
+    }
+
+    /* ── Primary button ──────────────────────────────────────
+       Orange gradient used for all main action buttons.
+       Lifts slightly on hover for a tactile button feel.
+       Full width inside card containers. */
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(255,107,0,0.3);
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255,107,0,0.4);
+    }
+
+    /* ── Logged sets table ───────────────────────────────────
+       Compact table showing all sets completed today.
+       Hidden via display:none until the first set is logged.
+       The ✕ delete button in each row lets the user undo
+       a set they logged by mistake. */
+    .sets-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    .sets-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #bbb;
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .sets-table td {
+      font-size: 13px;
+      color: #333;
+      padding: 9px 0;
+      border-bottom: 1px solid #f7f7f7;
+    }
+
+    .sets-table tr:last-child td { border-bottom: none; }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 15px;
+      transition: color 0.2s;
+    }
+
+    .btn-delete:hover { color: #ff4444; }
+
+    /* ── Plan preview items ──────────────────────────────────
+       Light blue-grey pills showing exercises already saved
+       for the selected plan date. Appears below the plan form
+       after the first exercise is added to that date.
+       Each item has a ✕ remove button on the right. */
+    .plan-preview-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f5f7ff;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    .plan-preview-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .plan-preview-detail {
+      font-size: 12px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    .plan-preview-target {
+      font-size: 11px;
+      color: #ff6b00;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* ── Upcoming plans list ─────────────────────────────────
+       Shows all future plans sorted chronologically.
+       Groups exercises by date with a clear header row.
+       "Today" and "Tomorrow" labels replace the raw date
+       for the two nearest dates. */
+    .upcoming-day { margin-bottom: 16px; }
+
+    .upcoming-date-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .upcoming-date-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #1a1a6e;
+    }
+
+    .upcoming-date-sub {
+      font-size: 11px;
+      color: #aaa;
+      font-weight: 600;
+    }
+
+    .upcoming-exercise-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f4ff;
+    }
+
+    .upcoming-exercise-row:last-child { border-bottom: none; }
+
+    .upcoming-ex-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .upcoming-ex-detail {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    .upcoming-ex-target {
+      font-size: 11px;
+      color: #ff6b00;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .upcoming-delete-btn {
+      background: none;
+      border: none;
+      color: #ffbbbb;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      margin-left: 8px;
+      flex-shrink: 0;
+      transition: color 0.2s;
+    }
+
+    .upcoming-delete-btn:hover { color: #ff4444; }
+
+    /* ── Explore tab ─────────────────────────────────────────
+       Search bar filters across all categories simultaneously.
+       Without a search term, category pills filter the list.
+       The + button on each exercise pre-fills the Log tab form
+       and auto-switches the page to Log & Plan. */
+    .explore-search {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1.5px solid #e8eeff;
+      border-radius: 12px;
+      padding: 0 14px;
+      margin-bottom: 16px;
+    }
+
+    .explore-search input {
+      flex: 1;
+      padding: 12px 10px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      color: #1a1a2e;
+      outline: none;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .explore-search span { font-size: 18px; color: #bbb; }
+
+    .explore-cat-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1a1a6e;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .explore-exercise-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .explore-exercise-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border: 1px solid #e8eeff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: all 0.2s;
+    }
+
+    .explore-exercise-item:hover {
+      border-color: #2d2d9f;
+      background: #f5f7ff;
+    }
+
+    .explore-ex-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .explore-ex-cat {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    .explore-add-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .explore-add-btn:hover { transform: scale(1.1); }
+
+    /* ── Profile page ────────────────────────────────────────
+       Dark navy hero banner with avatar initial, name and
+       role badge. Below it: body stats grid, connect code
+       block, awards row and full workout history. */
+    .profile-hero {
+      background: linear-gradient(135deg, #1a1a6e, #2d2d9f);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .profile-avatar-large {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      margin: 0 auto 12px;
+      border: 3px solid rgba(255,255,255,0.3);
+    }
+
+    .profile-name-large {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .profile-role-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      background: rgba(255,107,0,0.25);
+      border-radius: 20px;
+      font-size: 12px;
+      color: #ffaa55;
+      font-weight: 600;
+    }
+
+    /* ── Connect code block ──────────────────────────────────
+       Shown on the student Profile tab so they can read
+       and share their 4-digit instructor connect code.
+       Large monospace font makes the digits very easy to read.
+       Hidden by default, shown in JavaScript if connectCode exists. */
+    .connect-code-block {
+      margin-top: 16px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: none;
+    }
+
+    .connect-code-label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    .connect-code-number {
+      font-size: 36px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: 10px;
+      font-family: monospace;
+    }
+
+    .connect-code-hint {
+      font-size: 11px;
+      color: rgba(255,255,255,0.4);
+      margin-top: 6px;
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .profile-stat {
+      background: #fff;
+      border: 1px solid #e8eeff;
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+
+    .profile-stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ff6b00;
+    }
+
+    .profile-stat-label {
+      font-size: 11px;
+      color: #aaa;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 4px;
+    }
+
+    /* ── Workout history ─────────────────────────────────────
+       Shows all past workout days sorted newest first.
+       Each day groups all exercises logged that day.
+       Re-rendered after every set is logged so new entries
+       appear immediately in the Profile history tab. */
+    .history-day { margin-bottom: 16px; }
+
+    .history-date {
+      font-size: 12px;
+      font-weight: 700;
+      color: #bbb;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f5f7ff;
+    }
+
+    .history-row:last-child { border-bottom: none; }
+
+    .history-ex-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .history-ex-detail {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 2px;
+    }
+
+    /* ── Awards ──────────────────────────────────────────────
+       Milestone badge icons that start grey and turn orange
+       when the milestone condition is met.
+       The .earned class applies the orange gradient background.
+       4 awards: first workout, 5 workouts, first PB, 10 sets. */
+    .awards-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .award-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .award-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #f0f4ff;
+      border: 2px solid #e8eeff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      transition: all 0.3s;
+    }
+
+    .award-icon.earned {
+      background: linear-gradient(135deg, #ff6b00, #ff9500);
+      border-color: #ff9500;
+    }
+
+    .award-label {
+      font-size: 10px;
+      color: #aaa;
+      font-weight: 600;
+      text-align: center;
+      max-width: 56px;
+      line-height: 1.3;
+    }
+
+    /* ── Bottom tab bar ──────────────────────────────────────
+       Fixed to the bottom of the screen on all pages.
+       4 tabs: Home, Log & Plan, Explore, Profile.
+       Active tab label turns orange.
+       Box shadow creates visual separation from content. */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e8eeff;
+      display: flex;
+      z-index: 100;
+      box-shadow: 0 -4px 20px rgba(26,26,110,0.08);
+    }
+
+    .tab-item {
+      flex: 1;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .tab-icon { font-size: 20px; display: block; }
+
+    .tab-label {
+      font-size: 10px;
+      color: #bbb;
+      font-weight: 600;
+      margin-top: 3px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .tab-item.active .tab-label { color: #ff6b00; }
+
+    /* ── Toast notification ──────────────────────────────────
+       Small dark navy pill that slides up from above the
+       tab bar for 2.5 seconds to confirm an action.
+       Uses opacity + translateY CSS transition for smooth
+       slide-up and fade-out animation. */
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a6e;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     NAVBAR
+     Sticky top bar. Shows username initial
+     in an orange circle avatar, the full
+     username text, and a logout button.
+══════════════════════════════════════ -->
+<div class="navbar">
+  <div class="navbar-left">
+    <span class="nav-greeting">Welcome back</span>
+    <span class="nav-username" id="nav-username">—</span>
+  </div>
+  <div class="nav-right">
+    <div class="nav-avatar" id="nav-avatar">—</div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<!-- Orange alert banner shown when instructor adds a new plan.
+     Only visible once per day. Hidden by default. -->
+<div class="alert-banner" id="alert-banner">
+  <div class="alert-dot"></div>
+  <span>Your instructor has planned your workout for today!</span>
+</div>
+
+<!-- Toast notification — slides up for 2.5s then fades out -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════
+     PAGE 1 — HOME
+     Shows today's planned workout in the
+     hero card, quick stats, personal bests
+     grid, and the goals section.
+══════════════════════════════════════ -->
+<div class="page active" id="page-home">
+
+  <div class="section-title">📋 Today's Workout</div>
+
+  <!-- Instructor note card — only shown when a note exists -->
+  <div class="instructor-note" id="instructor-note">
+    <div class="note-label">📝 Note from your instructor</div>
+    <div class="note-text" id="instructor-note-text"></div>
+  </div>
+
+  <!-- Hero card: instructor plan takes priority over self plan -->
+  <div class="hero-card">
+    <div class="hero-label">Planned for today</div>
+    <div id="hero-content">
+      <div class="hero-empty">
+        No workout planned for today.<br>
+        Your instructor will add one for you. 💪
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick stats: workouts logged, records set, sets today -->
+  <div class="section-title">📊 Your Stats</div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🏋️</div>
+      <div class="stat-value" id="stat-total-workouts">0</div>
+      <div class="stat-label">Workouts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-value" id="stat-total-pbs">0</div>
+      <div class="stat-label">Records</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value" id="stat-sets-today">0</div>
+      <div class="stat-label">Sets Today</div>
+    </div>
+  </div>
+
+  <!-- Personal bests: 2-column grid, updates after each set -->
+  <div class="section-title">🏆 Personal Bests</div>
+  <div class="pb-grid" id="pb-grid-home">
+    <div class="pb-empty">
+      No personal bests yet.<br>Log sets to track your records!
+    </div>
+  </div>
+
+  <!-- ── Goals Section ──────────────────────────────────────
+       A goal = target weight for an exercise by a deadline month.
+       Completely separate from the daily workout plan.
+       Progress bars auto-update from logged personal bests.
+       Both student and instructor can add goals. -->
+  <div class="section-title">🎯 My Goals</div>
+
+  <div class="card">
+    <div style="font-size:13px;color:#888;margin-bottom:14px;line-height:1.6">
+      Set a target weight for any exercise and the month you want
+      to achieve it by. Your progress bar updates automatically
+      as you log new personal bests.
+    </div>
+
+    <!-- All exercises grouped by category in a single dropdown -->
+    <div class="form-group" style="margin-bottom:12px">
+      <label>Exercise</label>
+      <select id="goal-exercise"></select>
+    </div>
+
+    <!-- Target weight and unit on the same row -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target weight</label>
+        <input type="number" id="goal-weight"
+               placeholder="100" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <select id="goal-unit">
+          <option value="kg">kg</option>
+          <option value="lbs">lbs</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Month and year on the same row — no specific day needed -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target month</label>
+        <select id="goal-month">
+          <option value="01">January</option>
+          <option value="02">February</option>
+          <option value="03">March</option>
+          <option value="04">April</option>
+          <option value="05">May</option>
+          <option value="06">June</option>
+          <option value="07">July</option>
+          <option value="08">August</option>
+          <option value="09">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Target year</label>
+        <select id="goal-year"></select>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="addGoal()">
+      + Add Goal
+    </button>
+  </div>
+
+  <!-- Goals render here in a 2-column grid layout -->
+  <div class="goals-grid" id="goals-list"></div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 2 — LOG & PLAN
+     Section 1: Log actual completed sets
+     Section 2: Plan exercises for any date
+     Section 3: View all upcoming plans
+══════════════════════════════════════ -->
+<div class="page" id="page-log">
+
+  <!-- ── Section 1: Log today's completed sets ── -->
+  <div class="section-title">✍️ Log Completed Sets</div>
+  <div class="card">
+
+    <!-- Category pills filter the exercise dropdown -->
+    <div class="category-pills" id="log-category-pills"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Exercise</label>
+        <select id="log-exercise"></select>
+      </div>
+    </div>
+
+    <!-- Sets, reps and weight on one row for compact layout -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Sets</label>
+        <input type="number" id="log-sets"
+               placeholder="3" min="1" max="20" />
+      </div>
+      <div class="form-group">
+        <label>Reps</label>
+        <input type="number" id="log-reps"
+               placeholder="10" min="1" max="100" />
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="log-weight"
+               placeholder="60" min="0" />
+      </div>
+    </div>
+
+    <!-- Button label says "Completed Workout" to match the action -->
+    <button class="btn-primary" onclick="logSet()">
+      ✅ Completed Workout
+    </button>
+
+    <!-- Table of today's logged sets — hidden until first entry -->
+    <div id="logged-sets-container"
+         style="display:none; margin-top:12px">
+      <table class="sets-table">
+        <thead>
+          <tr>
+            <th>Exercise</th>
+            <th>Sets</th>
+            <th>Reps</th>
+            <th>kg</th>
+            <th>Time</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="logged-sets-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Section 2: Plan a workout for any future date ── -->
+  <div class="section-title">📅 Plan a Workout</div>
+  <div class="card">
+
+    <!-- Date picker: min = today, default = tomorrow -->
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Workout Date</label>
+      <input type="date" id="plan-date" />
+    </div>
+
+    <div class="category-pills" id="plan-category-pills"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Exercise</label>
+        <select id="plan-exercise"></select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Sets</label>
+        <input type="number" id="plan-sets"
+               placeholder="3" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Reps</label>
+        <input type="number" id="plan-reps"
+               placeholder="10" min="1" />
+      </div>
+    </div>
+
+    <!-- Simple weight field — no "Hit target by" date needed -->
+    <div class="form-row">
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="plan-weight"
+               placeholder="60" min="0" />
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="addToWorkoutPlan()">
+      + Add to Plan
+    </button>
+
+    <!-- Preview updates as exercises are added for that date -->
+    <div id="plan-preview" style="margin-top:12px"></div>
+  </div>
+
+  <!-- ── Section 3: All upcoming plans ── -->
+  <div class="section-title">🗓️ Upcoming Plans</div>
+  <div class="card" id="upcoming-plans-card">
+    <div style="color:#bbb;font-size:14px;
+                text-align:center;padding:16px">
+      No upcoming plans yet.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 3 — EXPLORE
+     Browse all exercises by category.
+     Search filters across all categories.
+     The + button pre-fills the Log tab form.
+══════════════════════════════════════ -->
+<div class="page" id="page-explore">
+
+  <div class="section-title">🔍 Explore Exercises</div>
+
+  <div class="explore-search">
+    <span>🔍</span>
+    <input type="text" id="explore-search"
+           placeholder="Search exercises..."
+           oninput="renderExplore()" />
+  </div>
+
+  <div class="category-pills" id="explore-category-pills"></div>
+  <div id="explore-list"></div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 4 — PROFILE
+     Shows avatar, connect code for sharing
+     with instructor, body stats, awards
+     that light up when milestones are hit,
+     and full workout history.
+══════════════════════════════════════ -->
+<div class="page" id="page-profile">
+
+  <div class="profile-hero">
+    <div class="profile-avatar-large" id="profile-avatar">—</div>
+    <div class="profile-name-large" id="profile-name">—</div>
+    <div class="profile-role-badge">🏋️ Student</div>
+
+    <!-- 4-digit code the student shares with their instructor -->
+    <div class="connect-code-block" id="connect-code-block">
+      <div class="connect-code-label">Your Connect Code</div>
+      <div class="connect-code-number"
+           id="connect-code-display">—</div>
+      <div class="connect-code-hint">
+        Share this with your instructor to connect
+      </div>
+    </div>
+  </div>
+
+  <!-- Body stats: age, height, weight from signup -->
+  <div class="profile-stats">
+    <div class="profile-stat">
+      <div class="profile-stat-value" id="p-age">—</div>
+      <div class="profile-stat-label">Age</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-value" id="p-height">—</div>
+      <div class="profile-stat-label">Height cm</div>
+    </div>
+    <div class="profile-stat">
+      <div class="profile-stat-value" id="p-weight">—</div>
+      <div class="profile-stat-label">Weight kg</div>
+    </div>
+  </div>
+
+  <!-- Awards: icons glow orange when milestone conditions are met -->
+  <div class="section-title">🎖️ Awards</div>
+  <div class="card">
+    <div class="awards-row">
+      <div class="award-badge">
+        <div class="award-icon" id="award-first">🥇</div>
+        <div class="award-label">First Workout</div>
+      </div>
+      <div class="award-badge">
+        <div class="award-icon" id="award-5">💪</div>
+        <div class="award-label">5 Workouts</div>
+      </div>
+      <div class="award-badge">
+        <div class="award-icon" id="award-pb">🏆</div>
+        <div class="award-label">First PB</div>
+      </div>
+      <div class="award-badge">
+        <div class="award-icon" id="award-10sets">🔥</div>
+        <div class="award-label">10 Sets</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full workout history sorted newest first -->
+  <div class="section-title">📊 Workout History</div>
+  <div class="card" id="history-card">
+    <div style="color:#bbb;font-size:14px;
+                text-align:center;padding:20px">
+      No workouts logged yet.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     BOTTOM TAB BAR
+     Fixed to bottom. 4 tabs correspond to
+     the 4 page divs above. Active tab
+     label turns orange.
+══════════════════════════════════════ -->
+<div class="tab-bar">
+  <button class="tab-item active" onclick="showPage('home', this)">
+    <span class="tab-icon">🏠</span>
+    <span class="tab-label">Home</span>
+  </button>
+  <button class="tab-item" onclick="showPage('log', this)">
+    <span class="tab-icon">✍️</span>
+    <span class="tab-label">Log & Plan</span>
+  </button>
+  <button class="tab-item" onclick="showPage('explore', this)">
+    <span class="tab-icon">🔍</span>
+    <span class="tab-label">Explore</span>
+  </button>
+  <button class="tab-item" onclick="showPage('profile', this)">
+    <span class="tab-icon">👤</span>
+    <span class="tab-label">Profile</span>
+  </button>
+</div>
+
+<!-- exercises.js MUST load before the inline script below
+     because the script uses EXERCISES and CATEGORY_ICONS
+     which are defined in exercises.js. If exercises.js
+     hasn't loaded yet, the script would crash immediately. -->
+<script src="exercises.js"></script>
+
+<script>
+  // ══════════════════════════════════════════════════════════
+  // APP STATE
+  // These module-level variables hold the current session.
+  // They survive page re-renders within the same session
+  // but reset on a full page refresh (F5 / Cmd+R).
+  // On refresh, window.onload re-reads everything from
+  // localStorage so no data is ever lost.
+  // ══════════════════════════════════════════════════════════
+
+  let currentUser     = null;   // username string of logged-in student
+  let userData        = null;   // full user object { password, age, height, weight, role, connectCode }
+  let logCategory     = 'legs'; // which category is selected in the Log section
+  let planCategory    = 'legs'; // which category is selected in the Plan section
+  let exploreCategory = 'legs'; // which category is selected in the Explore tab
+  let todayLog        = [];     // array of set objects logged today
+  const today = new Date().toISOString().split('T')[0]; // "2026-07-06"
+
+  // ══════════════════════════════════════════════════════════
+  // INIT
+  // Runs once when the page finishes loading.
+  // Performs authentication check, loads user data,
+  // configures all UI elements, and calls every
+  // render function once to populate the initial view.
+  // ══════════════════════════════════════════════════════════
+  window.onload = function () {
+
+    // ── Step 1: Check authentication ──────────────────────
+    // localStorage.getItem returns null if the key doesn't
+    // exist, meaning no one is logged in. Redirect to login.
+    const username = localStorage.getItem('kratevo-current-user');
+    if (!username) {
+      window.location.href = 'index.html';
+      return;
+    }
+
+    // ── Step 2: Load user data ─────────────────────────────
+    // Parse the full users object (all accounts on this device)
+    // and extract just this user's data object.
+    const users = JSON.parse(
+      localStorage.getItem('kratevo-users') || '{}'
+    );
+    if (!users[username]) {
+      // Username in storage but no matching account found.
+      // This can happen if localStorage was partially cleared.
+      window.location.href = 'index.html';
+      return;
+    }
+
+    currentUser = username;
+    userData    = users[username];
+
+    // ── Step 3: Role check ─────────────────────────────────
+    // If an instructor somehow lands on the student dashboard
+    // (e.g. by typing the URL directly), redirect them to
+    // their own instructor dashboard instead.
+    if (userData.role === 'instructor') {
+      window.location.href = 'instructor.html';
+      return;
+    }
+
+    // ── Step 4: Populate navbar and profile page ───────────
+    // charAt(0).toUpperCase() gets the first letter of the
+    // username, capitalised, for the avatar circle.
+    document.getElementById('nav-username').textContent =
+      username;
+    document.getElementById('nav-avatar').textContent =
+      username.charAt(0).toUpperCase();
+    document.getElementById('profile-avatar').textContent =
+      username.charAt(0).toUpperCase();
+    document.getElementById('profile-name').textContent =
+      username;
+    document.getElementById('p-age').textContent =
+      userData.age    || '—';
+    document.getElementById('p-height').textContent =
+      userData.height || '—';
+    document.getElementById('p-weight').textContent =
+      userData.weight || '—';
+
+    // ── Step 5: Show connect code on profile ──────────────
+    // Students get a unique 4-digit code at signup.
+    // It's shown on the Profile tab so they can share it
+    // with their instructor to link their accounts.
+    if (userData.connectCode) {
+      document.getElementById('connect-code-block')
+        .style.display = 'block';
+      document.getElementById('connect-code-display')
+        .textContent = userData.connectCode;
+    }
+
+    // ── Step 6: Load today's workout log ──────────────────
+    // Key format: kratevo-log-{username}-YYYY-MM-DD
+    // Value: JSON array of { exercise, sets, reps, weight, category, time }
+    todayLog = JSON.parse(
+      localStorage.getItem(
+        `kratevo-log-${currentUser}-${today}`
+      ) || '[]'
+    );
+
+    // ── Step 7: Configure date pickers ────────────────────
+    // Plan date: allow today or any future date.
+    // Default to tomorrow so it's naturally forward-looking.
+    // We removed plan-target-date completely so we only
+    // configure the plan-date picker here.
+    const tomorrow    = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+    document.getElementById('plan-date').min   = today;
+    document.getElementById('plan-date').value = tomorrowStr;
+
+    // When the user changes the plan date, refresh the preview
+    // below the form so they can see what's already planned
+    // for the newly selected date.
+    document.getElementById('plan-date')
+      .addEventListener('change', renderPlanPreview);
+
+    // ── Step 8: Populate goal exercise dropdown ────────────
+    // This dropdown shows ALL exercises across ALL categories
+    // grouped using HTML <optgroup> tags. This way the user
+    // can find any exercise without knowing its category.
+    populateGoalExerciseSelect();
+
+    // ── Step 9: Populate goal year dropdown ───────────────
+    // Show current year through 5 years ahead.
+    // A goal deadline is just month + year, no specific day.
+    const yearSelect  = document.getElementById('goal-year');
+    const currentYear = new Date().getFullYear();
+    for (let y = currentYear; y <= currentYear + 5; y++) {
+      const opt       = document.createElement('option');
+      opt.value       = y;
+      opt.textContent = y;
+      yearSelect.appendChild(opt);
+    }
+
+    // ── Step 10: Default goal month to next month ──────────
+    // getMonth() returns 0-11 so add 1 for the human-readable
+    // month number, then pad to 2 digits ("01" not "1").
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    document.getElementById('goal-month').value =
+      String(nextMonth.getMonth() + 1).padStart(2, '0');
+
+    // ── Step 11: Build all category pill rows ──────────────
+    // Each section has its own independent pill row.
+    // Selecting "Chest" in Log doesn't affect Plan or Explore.
+    buildCategoryPills('log-category-pills',     'log',     'legs');
+    buildCategoryPills('plan-category-pills',    'plan',    'legs');
+    buildCategoryPills('explore-category-pills', 'explore', 'legs');
+
+    // ── Step 12: Populate exercise dropdowns ──────────────
+    // Both log and plan start with Legs category selected.
+    populateExerciseSelect('log-exercise',  'legs');
+    populateExerciseSelect('plan-exercise', 'legs');
+
+    // ── Step 13: Render all sections ──────────────────────
+    // Call every render function once to populate the initial
+    // view with whatever data exists in localStorage.
+    renderHeroWorkout();
+    renderPersonalBests();
+    renderLoggedSets();
+    renderPlanPreview();
+    renderUpcomingPlans();
+    renderExplore();
+    renderHistory();
+    renderStats();
+    renderGoals();
+    checkInstructorAlert();
+    checkAwards();
+  };
+
+  // ══════════════════════════════════════════════════════════
+  // PAGE SWITCHING
+  // Removes the .active class from all pages and tabs,
+  // then adds it to only the requested page and its tab.
+  // This shows one page and hides all others.
+  // ══════════════════════════════════════════════════════════
+  function showPage(name, btn) {
+    document.querySelectorAll('.page')
+      .forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-item')
+      .forEach(t => t.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // BUILD CATEGORY PILLS
+  // Creates one pill button per exercise category.
+  // The 'prefix' argument determines which state variable
+  // and exercise dropdown gets updated when a pill is clicked.
+  // 'defaultCat' sets which pill starts in the active state.
+  // Each pill rebuilds the exercise dropdown on click.
+  // ══════════════════════════════════════════════════════════
+  function buildCategoryPills(containerId, prefix, defaultCat) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    Object.entries(CATEGORY_ICONS).forEach(([key, cat]) => {
+      const pill     = document.createElement('button');
+      pill.className = 'pill' + (key === defaultCat ? ' active' : '');
+
+      // cat.svg is an inline SVG string from exercises.js
+      // cat.label is the human-readable category name
+      pill.innerHTML = cat.svg + ' ' + cat.label;
+
+      pill.onclick = () => {
+        // Remove active from every pill in this container
+        container.querySelectorAll('.pill')
+          .forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+
+        if (prefix === 'log') {
+          logCategory = key;
+          populateExerciseSelect('log-exercise', key);
+        } else if (prefix === 'plan') {
+          planCategory = key;
+          populateExerciseSelect('plan-exercise', key);
+        } else if (prefix === 'explore') {
+          exploreCategory = key;
+          renderExplore();
+        }
+      };
+
+      container.appendChild(pill);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // POPULATE EXERCISE DROPDOWN
+  // Fills a <select> element with the exercises for one
+  // specific category. Clears the select first so that
+  // switching categories fully replaces the options.
+  // ══════════════════════════════════════════════════════════
+  function populateExerciseSelect(selectId, category) {
+    const select     = document.getElementById(selectId);
+    select.innerHTML = '';
+
+    EXERCISES[category].forEach(ex => {
+      const opt       = document.createElement('option');
+      opt.value       = ex;
+      opt.textContent = ex;
+      select.appendChild(opt);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // POPULATE GOAL EXERCISE DROPDOWN
+  // Unlike the log/plan dropdowns, this shows ALL exercises
+  // from every category grouped with HTML <optgroup> tags.
+  // This means you can find "Lat Pulldown" without knowing
+  // it's in the Upper Body category — just scroll or search.
+  // ══════════════════════════════════════════════════════════
+  function populateGoalExerciseSelect() {
+    const select     = document.getElementById('goal-exercise');
+    select.innerHTML = '';
+
+    Object.entries(EXERCISES).forEach(([cat, exercises]) => {
+      const group   = document.createElement('optgroup');
+      group.label   = CATEGORY_ICONS[cat].label;
+
+      exercises.forEach(ex => {
+        const opt       = document.createElement('option');
+        opt.value       = ex;
+        opt.textContent = ex;
+        group.appendChild(opt);
+      });
+
+      select.appendChild(group);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER HERO WORKOUT CARD
+  // Reads the day's plan from localStorage and renders each
+  // exercise inside the dark navy hero card on the Home tab.
+  // Priority order: instructor plan > self plan > empty state.
+  //
+  // For each exercise it shows:
+  //   📌 Sets × reps (from the plan)
+  //   🎯 Target weight (if one was set when planning)
+  //   🏆 Personal best (current all-time best for that exercise)
+  //   ✅ Done / ⬜ Pending (based on whether it's in todayLog)
+  //
+  // Re-called after every set is logged so Done/Pending badges
+  // update live without needing to refresh the page.
+  // ══════════════════════════════════════════════════════════
+  function renderHeroWorkout() {
+    // Instructor plan key: kratevo-instructor-plan-{user}-{date}
+    const instructorPlan = JSON.parse(
+      localStorage.getItem(
+        `kratevo-instructor-plan-${currentUser}-${today}`
+      ) || '[]'
+    );
+
+    // Self plan key: kratevo-plan-{user}-{date}
+    const selfPlan = JSON.parse(
+      localStorage.getItem(
+        `kratevo-plan-${currentUser}-${today}`
+      ) || '[]'
+    );
+
+    // Instructor plan takes priority when both exist
+    const plan        = instructorPlan.length ? instructorPlan : selfPlan;
+    const bests       = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${currentUser}`) || '{}'
+    );
+    const heroContent = document.getElementById('hero-content');
+    heroContent.innerHTML = '';
+
+    if (!plan.length) {
+      heroContent.innerHTML = `
+        <div class="hero-empty">
+          No workout planned for today.<br>
+          Your instructor will add one for you. 💪
+        </div>`;
+      return;
+    }
+
+    const source = instructorPlan.length
+      ? '📋 Instructor Planned'
+      : '🗓️ Self Planned';
+
+    heroContent.innerHTML = `
+      <div class="hero-title">${source}</div>
+      <div class="hero-sub">
+        ${plan.length} exercise${plan.length > 1 ? 's' : ''} today
+      </div>
+    `;
+
+    plan.forEach(item => {
+      const pb = bests[item.exercise];
+
+      // Show PB value if it exists, otherwise a helpful prompt
+      const pbText = pb ? `${pb.weight} kg` : 'No record yet';
+
+      // Only show the target line if a weight was set when planning
+      const hasTarget  = item.targetWeight && item.targetWeight !== '—';
+      const targetText = hasTarget
+        ? `${item.sets} sets × ${item.reps} reps @ ${item.targetWeight} kg`
+        : `${item.sets} sets × ${item.reps} reps`;
+
+      // Check whether this exercise appears in today's logged sets.
+      // Array.some() returns true as soon as it finds one match.
+      const loggedToday = todayLog.some(
+        l => l.exercise === item.exercise
+      );
+
+      const row      = document.createElement('div');
+      row.className  = 'workout-exercise-row';
+      row.innerHTML  = `
+        <div class="workout-ex-top">
+          <div class="workout-ex-name">${item.exercise}</div>
+          ${loggedToday
+            ? `<span class="done-badge">✅ Done</span>`
+            : `<span class="pending-badge">⬜ Pending</span>`}
+        </div>
+        <div class="workout-ex-detail">
+          📌 ${item.sets} sets × ${item.reps} reps
+        </div>
+        <div class="workout-ex-target">
+          🎯 Target: ${targetText}
+        </div>
+        <div class="workout-ex-pb">
+          🏆 Your PB: ${pbText}
+        </div>
+      `;
+      heroContent.appendChild(row);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // CHECK INSTRUCTOR ALERT
+  // Shows the orange banner when instructor adds a new plan.
+  // Uses a "seen" flag in localStorage keyed to today's date
+  // so the banner only shows once per day even if the user
+  // refreshes. Also loads any instructor note into the
+  // warm orange note card below the section title.
+  // ══════════════════════════════════════════════════════════
+  function checkInstructorAlert() {
+    const instructorPlan = JSON.parse(
+      localStorage.getItem(
+        `kratevo-instructor-plan-${currentUser}-${today}`
+      ) || '[]'
+    );
+    const note = localStorage.getItem(
+      `kratevo-instructor-note-${currentUser}-${today}`
+    );
+    const seen = localStorage.getItem(
+      `kratevo-alert-seen-${currentUser}-${today}`
+    );
+
+    // Only show the banner if there IS a plan AND we haven't
+    // already shown it today (seen flag is null/not set)
+    if (instructorPlan.length && !seen) {
+      document.getElementById('alert-banner').classList.add('show');
+      // Set the seen flag so it won't show again today
+      localStorage.setItem(
+        `kratevo-alert-seen-${currentUser}-${today}`, 'true'
+      );
+    }
+
+    // Show the instructor note card if a note was saved today
+    if (note) {
+      document.getElementById('instructor-note')
+        .classList.add('show');
+      document.getElementById('instructor-note-text')
+        .textContent = note;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER STATS ROW
+  // Counts three things from localStorage:
+  //   - Total distinct workout days logged by this user
+  //   - Total unique exercises with a personal best recorded
+  //   - Number of sets logged in today's session
+  // Re-called after every set log or delete.
+  // ══════════════════════════════════════════════════════════
+  function renderStats() {
+    // Every workout day has a key starting with this prefix
+    const allKeys = Object.keys(localStorage).filter(
+      k => k.startsWith(`kratevo-log-${currentUser}-`)
+    );
+    const bests = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${currentUser}`) || '{}'
+    );
+
+    document.getElementById('stat-total-workouts').textContent =
+      allKeys.length;
+    document.getElementById('stat-total-pbs').textContent =
+      Object.keys(bests).length;
+    document.getElementById('stat-sets-today').textContent =
+      todayLog.length;
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER PERSONAL BESTS GRID
+  // Reads the PBs object from localStorage and renders
+  // each entry as a card in the 2-column grid.
+  // PBs are stored as { weight: number, date: "YYYY-MM-DD" }
+  // in kg. All weights in this app are stored internally in kg.
+  // Conversion to lbs only happens at display time for goals.
+  // Re-rendered after every set is logged.
+  // ══════════════════════════════════════════════════════════
+  function renderPersonalBests() {
+    const bests  = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${currentUser}`) || '{}'
+    );
+    const grid   = document.getElementById('pb-grid-home');
+    grid.innerHTML = '';
+
+    const entries = Object.entries(bests);
+    if (!entries.length) {
+      grid.innerHTML = `
+        <div class="pb-empty">
+          No personal bests yet.<br>
+          Log sets to track your records!
+        </div>`;
+      return;
+    }
+
+    entries.forEach(([exercise, data]) => {
+      const card     = document.createElement('div');
+      card.className = 'pb-card';
+      card.innerHTML = `
+        <div class="pb-exercise">${exercise}</div>
+        <div class="pb-value">
+          ${data.weight}<span class="pb-unit"> kg</span>
+        </div>
+        <div class="pb-date">${data.date}</div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // ADD GOAL
+  // Validates the goal form, then saves to localStorage.
+  // Key: kratevo-goals-{username}
+  // Value: JSON array of goal objects.
+  //
+  // If a goal already exists for the same exercise it UPDATES
+  // the existing one rather than creating a duplicate entry.
+  // This prevents the goals list from getting cluttered when
+  // the user revises a target they set earlier.
+  //
+  // After saving, clears the weight input but leaves the
+  // exercise, month and year selected so adding another
+  // goal for a different exercise on the same deadline is fast.
+  // ══════════════════════════════════════════════════════════
+  function addGoal() {
+    const exercise = document.getElementById('goal-exercise').value;
+    const weight   = document.getElementById('goal-weight').value.trim();
+    const unit     = document.getElementById('goal-unit').value;
+    const month    = document.getElementById('goal-month').value;
+    const year     = document.getElementById('goal-year').value;
+
+    if (!exercise || !weight || !month || !year) {
+      showToast('Please fill in all goal fields');
+      return;
+    }
+
+    if (parseFloat(weight) <= 0) {
+      showToast('Please enter a valid target weight');
+      return;
+    }
+
+    const key   = `kratevo-goals-${currentUser}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+
+    const newGoal = {
+      exercise,
+      targetWeight: parseFloat(weight),
+      unit,
+      month,
+      year,
+      addedDate: today,
+    };
+
+    // Check if a goal already exists for this exercise
+    const existingIndex = goals.findIndex(
+      g => g.exercise === exercise
+    );
+
+    if (existingIndex >= 0) {
+      // Update in place instead of adding a duplicate
+      goals[existingIndex] = newGoal;
+      showToast('🎯 Goal updated!');
+    } else {
+      goals.push(newGoal);
+      showToast('🎯 Goal added!');
+    }
+
+    localStorage.setItem(key, JSON.stringify(goals));
+
+    // Clear only the weight — keep exercise, month, year selected
+    document.getElementById('goal-weight').value = '';
+    renderGoals();
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER GOALS (2-COLUMN GRID)
+  // Reads all goals and renders each as a compact card inside
+  // the .goals-grid div which uses CSS grid-template-columns:
+  // 1fr 1fr — splitting the available width into two equal
+  // columns so two goals sit side by side.
+  //
+  // For each goal the function:
+  // 1. Looks up the current PB for that exercise
+  // 2. Converts the PB from kg (internal storage) to the
+  //    goal's chosen unit (kg or lbs) for apples-to-apples
+  //    comparison. Conversion: kg × 2.20462 = lbs.
+  // 3. Calculates % complete = (currentVal / target) × 100
+  //    capped at 100 so the bar never overflows
+  // 4. Calculates remaining = target - current, floored at 0
+  //    so it never shows a negative number
+  // 5. Checks if the deadline month/year is in the past
+  //    without the goal being achieved (isPastDue flag)
+  // 6. Renders the progress bar with the calculated width
+  //    and switches it to green when goal is achieved
+  // ══════════════════════════════════════════════════════════
+  function renderGoals() {
+    const key   = `kratevo-goals-${currentUser}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+    const bests = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${currentUser}`) || '{}'
+    );
+    const list  = document.getElementById('goals-list');
+    list.innerHTML = '';
+
+    if (!goals.length) {
+      // .goal-empty has grid-column: span 2 in CSS so it
+      // stretches across both columns of the grid
+      list.innerHTML = `
+        <div class="goal-empty">
+          No goals set yet.<br>
+          Add your first goal above to start tracking!
+        </div>`;
+      return;
+    }
+
+    const monthNames = [
+      'Jan','Feb','Mar','Apr','May','Jun',
+      'Jul','Aug','Sep','Oct','Nov','Dec'
+    ];
+
+    goals.forEach((goal, i) => {
+      const pb = bests[goal.exercise];
+
+      // PBs are always saved in kg internally.
+      // If the goal unit is lbs, convert the kg PB to lbs
+      // so we're comparing like with like.
+      let currentVal = 0;
+      if (pb) {
+        currentVal = goal.unit === 'lbs'
+          ? parseFloat((pb.weight * 2.20462).toFixed(1))
+          : parseFloat(parseFloat(pb.weight).toFixed(1));
+      }
+
+      const target    = goal.targetWeight;
+      const pct       = Math.min(
+        Math.round((currentVal / target) * 100), 100
+      );
+      const remaining = Math.max(
+        (target - currentVal).toFixed(1), 0
+      );
+      const isComplete = currentVal >= target;
+      const monthLabel = monthNames[parseInt(goal.month) - 1];
+
+      // new Date(year, monthIndex) — month is 0-indexed in JS
+      // so December (month "12") is index 11
+      const now          = new Date();
+      const goalDeadline = new Date(
+        parseInt(goal.year), parseInt(goal.month) - 1
+      );
+      const isPastDue = goalDeadline < now && !isComplete;
+
+      const card     = document.createElement('div');
+      card.className = 'goal-card';
+      card.innerHTML = `
+        <div class="goal-header">
+          <div>
+            <div class="goal-exercise-name">
+              ${goal.exercise}
+            </div>
+            <div class="goal-deadline-badge">
+              📆 ${monthLabel} ${goal.year}
+              ${isPastDue ? ' ⚠️' : ''}
+            </div>
+          </div>
+          <button class="goal-delete"
+                  onclick="deleteGoal(${i})"
+                  title="Remove this goal">✕</button>
+        </div>
+
+        <div class="goal-numbers-row">
+          <div>
+            <div class="goal-current-label">Current PB</div>
+            <div class="goal-current-value">
+              ${currentVal > 0
+                ? currentVal + ' ' + goal.unit
+                : 'No record'}
+            </div>
+          </div>
+          <div>
+            <div class="goal-target-label">Target</div>
+            <div class="goal-target-value">
+              ${target} ${goal.unit}
+            </div>
+          </div>
+        </div>
+
+        <div class="goal-bar-bg">
+          <div class="goal-bar-fill ${isComplete ? 'complete' : ''}"
+               style="width:${pct}%"></div>
+        </div>
+
+        <div class="goal-footer">
+          ${isComplete
+            ? `<span class="goal-achieved-badge">
+                 ✅ Achieved!
+               </span>
+               <span class="goal-remaining">Well done 🎉</span>`
+            : `<span class="goal-pct">${pct}% there</span>
+               <span class="goal-remaining">
+                 ${currentVal > 0
+                   ? remaining + ' ' + goal.unit + ' to go'
+                   : 'Log a set to start'}
+               </span>`}
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // DELETE GOAL
+  // Removes the goal at the given index using Array.splice().
+  // splice(index, 1) removes exactly one element at that
+  // position and shifts the remaining elements down.
+  // Saves the modified array back and re-renders.
+  // ══════════════════════════════════════════════════════════
+  function deleteGoal(index) {
+    const key   = `kratevo-goals-${currentUser}`;
+    const goals = JSON.parse(localStorage.getItem(key) || '[]');
+    goals.splice(index, 1);
+    localStorage.setItem(key, JSON.stringify(goals));
+    renderGoals();
+    showToast('Goal removed');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // LOG A SET (now labelled "Completed Workout" in the UI)
+  // Validates all four fields individually so the error
+  // message tells the user exactly what's missing.
+  // Saves the entry to todayLog array and to localStorage.
+  // The entry includes a time stamp (HH:MM) so the table
+  // shows what time each set was completed.
+  // Then checks for a new personal best and re-renders
+  // every section that depends on today's log data.
+  // ══════════════════════════════════════════════════════════
+  function logSet() {
+    const exercise = document.getElementById('log-exercise').value;
+    const sets     = document.getElementById('log-sets').value.trim();
+    const reps     = document.getElementById('log-reps').value.trim();
+    const weight   = document.getElementById('log-weight').value.trim();
+
+    // Validate each field individually for specific feedback
+    if (!exercise) {
+      showToast('Please select an exercise');
+      return;
+    }
+    if (!sets || parseInt(sets) < 1) {
+      showToast('Please enter number of sets');
+      return;
+    }
+    if (!reps || parseInt(reps) < 1) {
+      showToast('Please enter number of reps');
+      return;
+    }
+    // Weight 0 is valid for bodyweight exercises (e.g. Pull Ups)
+    if (weight === '' || parseFloat(weight) < 0) {
+      showToast('Please enter weight (use 0 for bodyweight)');
+      return;
+    }
+
+    // Build the entry with a timestamp for the table column
+    const entry = {
+      exercise,
+      sets:     parseInt(sets),
+      reps:     parseInt(reps),
+      weight:   parseFloat(weight),
+      category: logCategory,
+      // toLocaleTimeString with hour/minute gives "09:45 AM" format
+      time: new Date().toLocaleTimeString([], {
+        hour:   '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    // Add to the in-memory array and persist to localStorage
+    todayLog.push(entry);
+    localStorage.setItem(
+      `kratevo-log-${currentUser}-${today}`,
+      JSON.stringify(todayLog)
+    );
+
+    // Check if this weight is a new personal best
+    updatePersonalBest(exercise, parseFloat(weight));
+
+    // Clear the number fields for fast re-entry.
+    // Keep exercise and category selected so logging
+    // multiple sets of the same exercise is quick.
+    document.getElementById('log-sets').value   = '';
+    document.getElementById('log-reps').value   = '';
+    document.getElementById('log-weight').value = '';
+
+    // Re-render every section affected by a new logged set
+    renderLoggedSets();     // show the new row in the table
+    renderPersonalBests();  // PB grid may have a new entry
+    renderHeroWorkout();    // Done/Pending badges update
+    renderStats();          // sets-today count increases
+    renderGoals();          // progress bars may update
+    renderHistory();        // profile history gets new entry
+    checkAwards();          // milestone badges may unlock
+
+    showToast('✅ Workout logged!');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER LOGGED SETS TABLE
+  // Shows all sets completed today in a compact table.
+  // Includes a Time column showing when each set was logged.
+  // The container div is hidden when todayLog is empty
+  // and shown as soon as the first set is added.
+  // Each row has a ✕ delete button to undo a mistaken entry.
+  // ══════════════════════════════════════════════════════════
+  function renderLoggedSets() {
+    const tbody     = document.getElementById('logged-sets-body');
+    const container = document.getElementById('logged-sets-container');
+    tbody.innerHTML = '';
+
+    if (!todayLog.length) {
+      container.style.display = 'none';
+      return;
+    }
+
+    container.style.display = 'block';
+
+    todayLog.forEach((entry, i) => {
+      const tr      = document.createElement('tr');
+      tr.innerHTML  = `
+        <td>${entry.exercise}</td>
+        <td>${entry.sets}</td>
+        <td>${entry.reps}</td>
+        <td>${entry.weight}</td>
+        <td>${entry.time || '—'}</td>
+        <td>
+          <button class="btn-delete"
+                  onclick="deleteSet(${i})">✕</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // DELETE A LOGGED SET
+  // Array.splice(index, 1) removes the element at that index.
+  // After splicing, saves the shortened array back to
+  // localStorage and re-renders affected sections.
+  // Note: we do NOT re-render personal bests after a delete
+  // because a PB is set when a weight is logged, not unset
+  // when it's deleted (the PB remains until a higher weight
+  // is logged or PB data is explicitly cleared).
+  // ══════════════════════════════════════════════════════════
+  function deleteSet(index) {
+    todayLog.splice(index, 1);
+    localStorage.setItem(
+      `kratevo-log-${currentUser}-${today}`,
+      JSON.stringify(todayLog)
+    );
+    renderLoggedSets();
+    renderHeroWorkout(); // update Done/Pending status
+    renderStats();       // today's set count decreases
+    showToast('Set removed');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // UPDATE PERSONAL BEST
+  // Compares the just-logged weight against the stored PB.
+  // Only updates the PB if the new weight is STRICTLY higher.
+  //
+  // Important: all PBs are stored in kg regardless of what
+  // unit the goal uses. When displaying PBs on goal cards,
+  // the renderGoals function converts kg → lbs as needed.
+  // This single-unit storage keeps comparisons simple and
+  // avoids floating point errors from double-converting.
+  // ══════════════════════════════════════════════════════════
+  function updatePersonalBest(exercise, weight) {
+    const key   = `kratevo-pb-${currentUser}`;
+    const bests = JSON.parse(localStorage.getItem(key) || '{}');
+
+    if (!bests[exercise] || weight > bests[exercise].weight) {
+      bests[exercise] = { weight, date: today };
+      localStorage.setItem(key, JSON.stringify(bests));
+      showToast('🏆 New personal best!');
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // ADD TO WORKOUT PLAN
+  // Saves one exercise entry to a date-specific plan key.
+  // Key: kratevo-plan-{username}-{YYYY-MM-DD}
+  // Value: JSON array of plan items.
+  //
+  // Multiple exercises can be added to the same date by
+  // calling this function multiple times — each call
+  // reads the existing array, pushes a new item, and saves.
+  //
+  // After saving, clears the exercise-specific fields but
+  // leaves the date and category selected so adding more
+  // exercises to the same day's plan is quick.
+  //
+  // NOTE: We removed "Hit target by" date from this form.
+  // The targetWeight field is just labelled "Weight (kg)"
+  // so it's less intimidating. It's stored as targetWeight
+  // internally so the hero card can display it as a target.
+  // ══════════════════════════════════════════════════════════
+  function addToWorkoutPlan() {
+    const planDate = document.getElementById('plan-date').value;
+    const exercise = document.getElementById('plan-exercise').value;
+    const sets     = document.getElementById('plan-sets').value.trim();
+    const reps     = document.getElementById('plan-reps').value.trim();
+    const weight   = document.getElementById('plan-weight').value.trim();
+
+    // Validate with specific messages for each missing field
+    if (!planDate) {
+      showToast('Please select a date');
+      return;
+    }
+    if (!exercise) {
+      showToast('Please select an exercise');
+      return;
+    }
+    if (!sets || parseInt(sets) < 1) {
+      showToast('Please enter number of sets');
+      return;
+    }
+    if (!reps || parseInt(reps) < 1) {
+      showToast('Please enter number of reps');
+      return;
+    }
+
+    // Read existing plan for this date (may be empty array)
+    const key      = `kratevo-plan-${currentUser}-${planDate}`;
+    const existing = JSON.parse(localStorage.getItem(key) || '[]');
+
+    // Add the new exercise to the plan
+    existing.push({
+      exercise,
+      sets,
+      reps,
+      category:     planCategory,
+      // Store weight as targetWeight so the hero card can
+      // display it as a target. '—' means no weight was set.
+      targetWeight: weight || '—',
+    });
+
+    localStorage.setItem(key, JSON.stringify(existing));
+
+    // Clear exercise-specific fields, keep date and category
+    document.getElementById('plan-sets').value   = '';
+    document.getElementById('plan-reps').value   = '';
+    document.getElementById('plan-weight').value = '';
+
+    // Update the preview showing what's already added for this date
+    renderPlanPreview();
+    // Update the full upcoming plans list below
+    renderUpcomingPlans();
+    showToast(`📅 Added to ${planDate}`);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER PLAN PREVIEW
+  // Shows exercises already saved for the currently selected
+  // plan date, displayed directly below the plan form.
+  // This gives immediate feedback when multiple exercises
+  // are added to the same day.
+  //
+  // Also triggered by the date picker's 'change' event listener
+  // set up in window.onload, so switching dates instantly
+  // shows whatever is already planned for the new date.
+  // ══════════════════════════════════════════════════════════
+  function renderPlanPreview() {
+    const planDate = document.getElementById('plan-date').value;
+    if (!planDate) return;
+
+    const key     = `kratevo-plan-${currentUser}-${planDate}`;
+    const items   = JSON.parse(localStorage.getItem(key) || '[]');
+    const preview = document.getElementById('plan-preview');
+    preview.innerHTML = '';
+
+    if (!items.length) return;
+
+    const header        = document.createElement('div');
+    header.style.cssText =
+      'font-size:11px;font-weight:700;color:#1a1a6e;' +
+      'text-transform:uppercase;letter-spacing:0.6px;' +
+      'margin-bottom:8px;margin-top:4px';
+    header.textContent = `Plan for ${planDate}`;
+    preview.appendChild(header);
+
+    items.forEach((item, i) => {
+      const div      = document.createElement('div');
+      div.className  = 'plan-preview-item';
+      div.innerHTML  = `
+        <div>
+          <div class="plan-preview-name">${item.exercise}</div>
+          <div class="plan-preview-detail">
+            ${item.sets} sets × ${item.reps} reps
+          </div>
+          ${item.targetWeight !== '—' ? `
+            <div class="plan-preview-target">
+              🎯 ${item.targetWeight} kg
+            </div>` : ''}
+        </div>
+        <button class="upcoming-delete-btn"
+                onclick="removePlanItem('${planDate}', ${i})">
+          ✕
+        </button>
+      `;
+      preview.appendChild(div);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER UPCOMING PLANS
+  // Reads ALL localStorage keys matching the plan prefix,
+  // filters to those with a date >= today, sorts them
+  // chronologically, and renders each date as a group.
+  //
+  // The two nearest dates get friendly labels:
+  //   kratevo-plan-{user}-{today}     → "📍 Today"
+  //   kratevo-plan-{user}-{tomorrow}  → "📅 Tomorrow"
+  //   anything else                    → "📆 YYYY-MM-DD"
+  // ══════════════════════════════════════════════════════════
+  function renderUpcomingPlans() {
+    const card = document.getElementById('upcoming-plans-card');
+    card.innerHTML = '';
+
+    const allPlanKeys = Object.keys(localStorage)
+      .filter(k => k.startsWith(`kratevo-plan-${currentUser}-`))
+      .sort(); // alphabetical sort = chronological for YYYY-MM-DD
+
+    // Keep only dates from today onwards
+    const futurePlans = allPlanKeys.filter(k => {
+      const date = k.replace(`kratevo-plan-${currentUser}-`, '');
+      return date >= today;
+    });
+
+    if (!futurePlans.length) {
+      card.innerHTML = `
+        <div style="color:#bbb;font-size:14px;
+                    text-align:center;padding:16px">
+          No upcoming plans yet.
+        </div>`;
+      return;
+    }
+
+    const tomorrow    = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+    futurePlans.forEach(key => {
+      const date  = key.replace(`kratevo-plan-${currentUser}-`, '');
+      const items = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!items.length) return; // skip empty plans
+
+      const isToday    = date === today;
+      const isTomorrow = date === tomorrowStr;
+      const dateLabel  = isToday
+        ? '📍 Today'
+        : isTomorrow
+          ? '📅 Tomorrow'
+          : `📆 ${date}`;
+
+      const section     = document.createElement('div');
+      section.className = 'upcoming-day';
+      section.innerHTML = `
+        <div class="upcoming-date-header">
+          <span class="upcoming-date-label">${dateLabel}</span>
+          <span class="upcoming-date-sub">${date}</span>
+        </div>
+      `;
+
+      items.forEach((item, i) => {
+        const row      = document.createElement('div');
+        row.className  = 'upcoming-exercise-row';
+        row.innerHTML  = `
+          <div style="flex:1">
+            <div class="upcoming-ex-name">${item.exercise}</div>
+            <div class="upcoming-ex-detail">
+              ${item.sets} sets × ${item.reps} reps
+            </div>
+            ${item.targetWeight !== '—' ? `
+              <div class="upcoming-ex-target">
+                🎯 ${item.targetWeight} kg
+              </div>` : ''}
+          </div>
+          <button class="upcoming-delete-btn"
+                  onclick="removePlanItem('${date}', ${i})">
+            ✕
+          </button>
+        `;
+        section.appendChild(row);
+      });
+
+      card.appendChild(section);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // REMOVE PLAN ITEM
+  // Removes one exercise from a plan by date + array index.
+  // After removal, if no exercises remain for that date,
+  // the entire localStorage key is deleted so empty plan dates
+  // don't accumulate and clutter the upcoming plans list.
+  // Re-renders both the inline preview and the full list.
+  // ══════════════════════════════════════════════════════════
+  function removePlanItem(date, index) {
+    const key   = `kratevo-plan-${currentUser}-${date}`;
+    const items = JSON.parse(localStorage.getItem(key) || '[]');
+    items.splice(index, 1);
+
+    if (items.length) {
+      localStorage.setItem(key, JSON.stringify(items));
+    } else {
+      // Remove the entire key when the last exercise is deleted
+      localStorage.removeItem(key);
+    }
+
+    renderPlanPreview();
+    renderUpcomingPlans();
+    showToast('Removed');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER EXPLORE TAB
+  // When a search term is present: searches across ALL
+  // categories at once and shows grouped results.
+  // Without a search term: shows only the selected category.
+  //
+  // The + button on each exercise calls quickAddToLog which:
+  //   1. Updates logCategory to this exercise's category
+  //   2. Rebuilds the log pills with that category active
+  //   3. Repopulates the log exercise dropdown for that category
+  //   4. Sets the dropdown value to this specific exercise
+  //   5. Switches the page to the Log & Plan tab
+  // ══════════════════════════════════════════════════════════
+  function renderExplore() {
+    const query = (
+      document.getElementById('explore-search').value || ''
+    ).toLowerCase();
+    const list  = document.getElementById('explore-list');
+    list.innerHTML = '';
+
+    const categoriesToShow = query
+      ? Object.keys(EXERCISES)  // all categories when searching
+      : [exploreCategory];       // just the selected category otherwise
+
+    categoriesToShow.forEach(cat => {
+      const exercises = EXERCISES[cat].filter(ex =>
+        ex.toLowerCase().includes(query)
+      );
+      if (!exercises.length) return; // skip categories with no matches
+
+      const catInfo  = CATEGORY_ICONS[cat];
+      const section  = document.createElement('div');
+      section.innerHTML = `
+        <div class="explore-cat-title">
+          ${catInfo.svg} ${catInfo.label}
+        </div>
+      `;
+
+      const exList     = document.createElement('div');
+      exList.className = 'explore-exercise-list';
+
+      exercises.forEach(ex => {
+        const item     = document.createElement('div');
+        item.className = 'explore-exercise-item';
+        item.innerHTML = `
+          <div>
+            <div class="explore-ex-name">${ex}</div>
+            <div class="explore-ex-cat">${catInfo.label}</div>
+          </div>
+          <button class="explore-add-btn"
+                  onclick="quickAddToLog('${ex}','${cat}')"
+                  title="Add to log tab">+</button>
+        `;
+        exList.appendChild(item);
+      });
+
+      section.appendChild(exList);
+      list.appendChild(section);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // QUICK ADD FROM EXPLORE TO LOG
+  // Pre-selects the exercise in the Log section and switches
+  // the page to Log & Plan so the user can fill in sets/reps.
+  // Uses .click() on the second tab item (index 1) to trigger
+  // the tab switch the same way a manual tap would.
+  // ══════════════════════════════════════════════════════════
+  function quickAddToLog(exercise, category) {
+    logCategory = category;
+    buildCategoryPills('log-category-pills', 'log', category);
+    populateExerciseSelect('log-exercise', category);
+    document.getElementById('log-exercise').value = exercise;
+    // Programmatically click the Log & Plan tab
+    document.querySelectorAll('.tab-item')[1].click();
+    showToast(`Added ${exercise} to Log tab`);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENDER WORKOUT HISTORY
+  // Reads all workout log keys for this user, sorts them
+  // newest first (reverse alphabetical = reverse chronological
+  // for YYYY-MM-DD keys), and renders a grouped list.
+  // Called on load AND after every new set is logged so the
+  // Profile history tab always shows the latest data.
+  // ══════════════════════════════════════════════════════════
+  function renderHistory() {
+    const card    = document.getElementById('history-card');
+    const allKeys = Object.keys(localStorage)
+      .filter(k => k.startsWith(`kratevo-log-${currentUser}-`))
+      .sort()
+      .reverse(); // newest first
+
+    if (!allKeys.length) return;
+    card.innerHTML = '';
+
+    allKeys.forEach(key => {
+      const date    = key.replace(`kratevo-log-${currentUser}-`, '');
+      const entries = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!entries.length) return;
+
+      const day     = document.createElement('div');
+      day.className = 'history-day';
+      day.innerHTML = `<div class="history-date">${date}</div>`;
+
+      entries.forEach(e => {
+        const row     = document.createElement('div');
+        row.className = 'history-row';
+        row.innerHTML = `
+          <div>
+            <div class="history-ex-name">${e.exercise}</div>
+            <div class="history-ex-detail">
+              ${e.sets} sets × ${e.reps} reps @ ${e.weight} kg
+              ${e.time ? '· ' + e.time : ''}
+            </div>
+          </div>
+        `;
+        day.appendChild(row);
+      });
+
+      card.appendChild(day);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // CHECK AND RENDER AWARDS
+  // Awards are milestone badges on the Profile tab.
+  // They start as grey circles and turn orange (gradient)
+  // when the milestone condition is met.
+  // Adding .earned applies the orange gradient background.
+  //
+  // Current awards and their conditions:
+  //   🥇 First Workout  — at least 1 workout day logged
+  //   💪 5 Workouts     — at least 5 distinct workout days
+  //   🏆 First PB       — at least 1 personal best recorded
+  //   🔥 10 Sets        — 10 or more total sets logged ever
+  //
+  // Called on load and after every new set is logged.
+  // ══════════════════════════════════════════════════════════
+  function checkAwards() {
+    const allKeys = Object.keys(localStorage).filter(
+      k => k.startsWith(`kratevo-log-${currentUser}-`)
+    );
+    const bests = JSON.parse(
+      localStorage.getItem(`kratevo-pb-${currentUser}`) || '{}'
+    );
+    // Sum up the total sets across all workout days
+    const totalSets = allKeys.reduce((sum, k) =>
+      sum + JSON.parse(localStorage.getItem(k) || '[]').length, 0
+    );
+
+    if (allKeys.length >= 1)
+      document.getElementById('award-first').classList.add('earned');
+    if (allKeys.length >= 5)
+      document.getElementById('award-5').classList.add('earned');
+    if (Object.keys(bests).length >= 1)
+      document.getElementById('award-pb').classList.add('earned');
+    if (totalSets >= 10)
+      document.getElementById('award-10sets').classList.add('earned');
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // TOAST NOTIFICATION
+  // Slides a small dark navy pill up from above the tab bar.
+  // The animation works by toggling the .show class which
+  // transitions opacity from 0→1 and translateY from 20px→0.
+  // After 2500ms the class is removed and it slides back down.
+  // Only one toast can be active at a time — calling showToast
+  // while one is visible resets the timer and updates the text.
+  // ══════════════════════════════════════════════════════════
+  function showToast(msg) {
+    const toast       = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // LOGOUT
+  // Removes ONLY the current-user pointer from localStorage.
+  // All workout data, plans, PBs and goals remain intact
+  // so the user can log back in and continue exactly where
+  // they left off. This is different from "delete account"
+  // which would need to remove all kratevo-* keys for the user.
+  // ══════════════════════════════════════════════════════════
+  function logout() {
+    localStorage.removeItem('kratevo-current-user');
+    window.location.href = 'index.html';
+  }
+</script>
+
+</body>
+</html>
